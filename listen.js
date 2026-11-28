@@ -351,6 +351,7 @@ li:has(> .q-add) > .track { flex: 1; min-width: 0; }
     if (i != null) { const ni = Math.max(0, Math.min(S.items.length - 1, i)); if (ni !== S.i || !at) S.ip = 0; S.i = ni; S.t = at || 0; }
     pauseOthers(); engaged = true;
     const it = S.items[S.i];
+    if (!S.t && it.va) S.t = Math.max(0, it.va - 0.15);     // a reading set to chosen verses starts at the first of them
     if (loadedIdx !== S.i || qa.getAttribute('src') !== it.u) {
       qa.src = it.u; loadedIdx = S.i;
       const t0 = S.t; if (t0 > 0) qa.addEventListener('loadedmetadata', () => { try { qa.currentTime = t0; } catch (e) {} }, { once: true });
@@ -362,16 +363,22 @@ li:has(> .q-add) > .track { flex: 1; min-width: 0; }
   function qpause() { qa.pause(); S.t = qa.currentTime || S.t; save(true); paint(); }
   function qnext() { if (S.i + 1 < S.items.length) qplay(S.i + 1, 0); }
   function qprev() { if ((qa.currentTime || 0) > 5) { qa.currentTime = 0; S.t = 0; paint(); } else if (S.i > 0) qplay(S.i - 1, 0); }
-  qa.addEventListener('ended', () => {
+  let finishing = false;
+  function itemDone() {        // the reading (or its chosen verses) has finished
+    if (finishing) return; finishing = true; setTimeout(() => { finishing = false; }, 800);
     const it = S.items[S.i];
     S.ip = (S.ip || 0) + 1;
-    if (plays(it) === -1 || S.ip < plays(it)) { S.t = 0; try { qa.currentTime = 0; } catch (e) {} const p = qa.play(); if (p && p.catch) p.catch(() => {}); save(true); paint(); return; }
+    if (plays(it) === -1 || S.ip < plays(it)) { const a = it.va ? Math.max(0, it.va - 0.15) : 0; S.t = a; try { qa.currentTime = a; } catch (e) {}
+      if (qa.paused) { const p = qa.play(); if (p && p.catch) p.catch(() => {}); } save(true); paint(); return; }
     S.ip = 0;
     if (S.i + 1 < S.items.length) { qplay(S.i + 1, 0); return; }
     S.pass = (S.pass || 0) + 1;
     if (S.lr === -1 || S.pass < (S.lr || 1)) { qplay(0, 0); return; }
-    S.pass = 0; S.i = 0; S.t = 0; loadedIdx = -1; save(true); paint(); status('Finished the list.');
-  });
+    S.pass = 0; S.i = 0; S.t = 0; loadedIdx = -1; qa.pause(); save(true); paint(); status('Finished the list.');
+  }
+  qa.addEventListener('ended', itemDone);
+  const atEnd = () => { const it = S.items[S.i]; if (engaged && it && it.vb && loadedIdx === S.i && !qa.paused && !qa.seeking && qa.currentTime >= it.vb - 0.1) itemDone(); };
+  qa.addEventListener('timeupdate', atEnd); setInterval(atEnd, 100);
   qa.addEventListener('timeupdate', () => { if (!qa.seeking && loadedIdx === S.i) { S.t = qa.currentTime; save(); } tick(); });
   for (const ev of ['play', 'pause', 'playing', 'waiting']) qa.addEventListener(ev, paint);
 
@@ -489,6 +496,10 @@ html.q-on .mini { bottom: calc(var(--qbar-h, 0px) + 8px) !important; }
 .q-item button.qi.qrc.on { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
 .q-lr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .q-lr span { font-family: var(--ui); font-size: 15px; color: var(--muted); margin-right: 4px; }
+.q-part { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+.q-part > button { font-family: var(--ui); font-size: 15px; min-height: 40px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; }
+.q-part > button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.q-part .rep-range { width: 100%; }
 .q-ed { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 4px 6px 8px 40px; }
 .q-ed[hidden] { display: none; }
 .q-lr button:focus-visible, .q-item button.qi.qrc:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -570,7 +581,7 @@ html.q-on .mini { bottom: calc(var(--qbar-h, 0px) + 8px) !important; }
     const it = S.items[S.i], on = engaged && !qa.paused;
     const pr = plays(it), rnd = S.lr === -1 ? ' · round ' + ((S.pass || 0) + 1) : S.lr > 1 ? ' · round ' + ((S.pass || 0) + 1) + ' of ' + S.lr : '';
     bar.querySelector('.qbar-label').textContent = 'My list · ' + (S.i + 1) + ' of ' + n + (pr === -1 ? ' · on repeat' : pr > 1 ? ' · play ' + ((S.ip || 0) + 1) + ' of ' + pr : '') + rnd + (engaged ? (on ? '' : ' · paused') : ' · ready to resume');
-    bar.querySelector('.qbar-title').textContent = it.t;
+    bar.querySelector('.qbar-title').textContent = it.t + (it.vl ? ' \u00b7 ' + it.vl : '');
     const pb = bar.querySelector('.qb.play'); pb.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${on ? I.pause : I.play}</svg>`;
     pb.setAttribute('aria-label', on ? 'Pause my list' : 'Play my list');
     bar.querySelector('[data-a="prev"]').disabled = S.i === 0 && (qa.currentTime || 0) < 5;
@@ -603,7 +614,7 @@ html.q-on .mini { bottom: calc(var(--qbar-h, 0px) + 8px) !important; }
     <p class="of-sum" id="q-sum"></p>
     <ol class="q-list" id="q-items"></ol>
     <div class="q-lr" id="q-lr" role="group" aria-label="Times through the whole list"><span>Play the whole list</span></div>
-    <p class="cm-help">To play one reading several times in a row, tap the \u00d71 beside it.</p>
+    <p class="cm-help">Tap the \u00d71 beside a reading to play just some of its verses, or to play it several times in a row.</p>
     <div class="q-actions">
       <button class="cm-btn go" id="q-play" type="button">Play my list</button>
       <button class="cm-btn" id="q-save" type="button" hidden>Save it on this phone</button>
@@ -656,7 +667,7 @@ html.q-on .mini { bottom: calc(var(--qbar-h, 0px) + 8px) !important; }
       li.querySelector('[data-a="down"]').addEventListener('click', () => move(k, 1));
       li.querySelector('[data-a="x"]').addEventListener('click', () => removeAt(k));
       const rc = li.querySelector('[data-a="rep"]');
-      const drawRc = () => { const r = plays(it); rc.textContent = r === -1 ? '\u221e' : '\u00d7' + r; rc.classList.toggle('on', r !== 1);
+      const drawRc = () => { const r = plays(it); rc.textContent = r === -1 ? '\u221e' : '\u00d7' + r; rc.classList.toggle('on', r !== 1 || !!it.vl);
         rc.setAttribute('aria-label', (r === -1 ? 'Plays continuously' : r === 1 ? 'Plays once' : 'Plays ' + r + ' times in a row') + '. Tap to change'); };
       drawRc();
       ol.appendChild(li);
@@ -664,6 +675,28 @@ html.q-on .mini { bottom: calc(var(--qbar-h, 0px) + 8px) !important; }
       const lead = document.createElement('span'); lead.className = 'rc-lead'; lead.textContent = 'Play it';
       ed.append(lead, counter(() => toInf(plays(it)), v => { const n = fromInf(v); if (n === 1) delete it.r; else it.r = n; if (k === S.i && n !== -1 && (S.ip || 0) >= n) S.ip = 0; save(true); drawRc(); paint(); },
         n => n === 0 ? 'in a row' : (n === 1 ? 'time' : 'times in a row')));
+      const part = document.createElement('div'); part.className = 'q-part'; ed.appendChild(part);
+      const drawPart = () => {
+        part.innerHTML = '';
+        const sp = spansOf(it.u), mk = (lab, on, f) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = lab; b.setAttribute('aria-pressed', String(on)); b.addEventListener('click', f); part.appendChild(b); };
+        if (!sp) { if (!CLIPS) clips().then(drawPart); return; }
+        mk('Whole reading', !it.va && !it.vb, () => { delete it.va; delete it.vb; delete it.vl; delete it.fi; delete it.ti; saveIt(); });
+        mk(sp[0].unit === 'verse' ? 'Chosen verses' : 'Chosen lines', !!(it.va || it.vb), () => { if (!(it.va || it.vb)) setRange(0, sp.length - 1); });
+        if (it.va || it.vb) {
+          const box = document.createElement('div'); box.className = 'rep-range';
+          box.innerHTML = '<label>From <select class="qf"></select></label><label>to <select class="qt"></select></label>';
+          const fill = (sel, val, lo) => { sp.forEach((x, k) => { if (k < lo) return; const o = document.createElement('option'); o.value = k;
+            const w = x.text.split(' '); o.textContent = (x.unit === 'verse' ? (x.lab === 'title' ? 'Heading' : x.lab) : k + 1) + ' \u00b7 ' + w.slice(0, 6).join(' ') + (w.length > 6 ? '\u2026' : ''); sel.appendChild(o); }); sel.value = val; };
+          const fi = it.fi || 0, ti = it.ti != null ? it.ti : sp.length - 1;
+          fill(box.querySelector('.qf'), fi, 0); fill(box.querySelector('.qt'), ti, fi);
+          box.querySelector('.qf').addEventListener('change', e => { const f = +e.target.value; setRange(f, Math.max(f, it.ti != null ? it.ti : f)); });
+          box.querySelector('.qt').addEventListener('change', e => setRange(it.fi || 0, +e.target.value));
+          part.appendChild(box);
+        }
+        function setRange(f, t) { it.fi = f; it.ti = t; it.va = sp[f].a; it.vb = t >= sp.length - 1 ? 0 : sp[t].b; if (!it.va) it.va = 0.001; it.vl = rangeName(sp, f, t); saveIt(); }
+        function saveIt() { drawRc(); if (k === S.i) { S.ip = 0; if (!engaged) S.t = 0; } save(true); drawPart(); paintSheetState(); paint(); }
+      };
+      drawPart();
       ol.appendChild(ed);
       rc.setAttribute('aria-expanded', 'false');
       rc.addEventListener('click', () => { ed.hidden = !ed.hidden; rc.setAttribute('aria-expanded', String(!ed.hidden)); if (!ed.hidden) ed.querySelector('input').focus(); });
@@ -680,7 +713,7 @@ html.q-on .mini { bottom: calc(var(--qbar-h, 0px) + 8px) !important; }
       const here = k === S.i && (engaged || S.t > 0), m = li.querySelector('.q-m');
       m.innerHTML = '';
       if (here) { const b = document.createElement('b'); b.textContent = (engaged && !qa.paused ? 'Playing' : 'Up to ' + fmt(S.t)) + ' · '; m.appendChild(b); }
-      m.appendChild(document.createTextNode((NAMES[it.k] || '') + ' · ' + fmt(it.d) + (saved.has(it.u) ? ' · saved on phone' : '')));
+      m.appendChild(document.createTextNode((it.vl ? it.vl + ' \u00b7 ' : '') + (NAMES[it.k] || '') + ' · ' + fmt(it.vl ? (it.vb || it.d) - (it.va || 0) : it.d) + (saved.has(it.u) ? ' · saved on phone' : '')));
       li.classList.toggle('cur', here);
     });
     if (document.activeElement !== lrCounter.querySelector('input')) lrCounter.redraw();
