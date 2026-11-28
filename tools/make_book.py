@@ -651,9 +651,9 @@ TOOTH = ("url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' wid
          "%3CfeDiffuseLighting in='n' lighting-color='%23fff' surfaceScale='.9' result='l'%3E%3CfeDistantLight azimuth='135' elevation='58'/%3E%3C/feDiffuseLighting%3E"
          "%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='.4' intercept='.64'/%3E%3CfeFuncG type='linear' slope='.4' intercept='.64'/%3E%3CfeFuncB type='linear' slope='.4' intercept='.64'/%3E%3C/feComponentTransfer%3E"
          "%3C/filter%3E%3Crect width='260' height='260' filter='url(%23t)'/%3E%3C/svg%3E\")")
-FIBRES = ("url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='f'%3E"   # the paper's cloudy formation
+FIBRES = ("url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='1800'%3E%3Cfilter id='f'%3E"   # the paper's cloudy formation (one tile covers a whole page: no seam)
           "%3CfeTurbulence type='fractalNoise' baseFrequency='.016' numOctaves='4' seed='11' stitchTiles='stitch'/%3E"
-          "%3CfeColorMatrix values='0 0 0 0 .45  0 0 0 0 .32  0 0 0 0 .16  0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Crect width='420' height='420' filter='url(%23f)' opacity='.3'/%3E%3C/svg%3E\")")
+          "%3CfeColorMatrix values='0 0 0 0 .45  0 0 0 0 .32  0 0 0 0 .16  0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Crect width='1200' height='1800' filter='url(%23f)' opacity='.3'/%3E%3C/svg%3E\")")
 FLECKS = ("url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='330' height='330'%3E%3Cfilter id='k'%3E"
           "%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='1' seed='3' stitchTiles='stitch'/%3E"
           "%3CfeColorMatrix values='0 0 0 0 .3  0 0 0 0 .2  0 0 0 0 .1  0 0 0 8 -6.1'/%3E%3C/filter%3E%3Crect width='330' height='330' filter='url(%23k)' opacity='.35'/%3E%3C/svg%3E\")")

@@ -10,6 +10,11 @@
    3. A "+" on every reading in every tab adds it to the list (and shows a tick when it is already there). */
 (() => {
   if (window.__listenJs) return; window.__listenJs = true;
+  // typing in a note (or any text box) must not reach the page's keyboard shortcuts (space = play/pause)
+  addEventListener('keydown', e => {
+    const t = e.target;
+    if (t && (t.isContentEditable || /^(TEXTAREA|SELECT)$/.test(t.tagName) || (t.tagName === 'INPUT' && !/^(range|checkbox|radio|button|submit)$/i.test(t.type)))) e.stopImmediatePropagation();
+  }, true);
   const TOP = (() => { try { return window.top && window.top.document && window.top; } catch (e) { return null; } })();
   const isTop = window === window.top;
 
@@ -768,7 +773,6 @@ html.q-on .mini { bottom: calc(var(--qbar-h, 0px) + 8px) !important; }
     <div class="cm-prog" id="q-prog" hidden><progress id="q-bar" max="1" value="0"></progress><span id="q-ptext"></span></div>
     <p class="cm-status" id="q-status" role="status"></p>
     <p class="cm-help" id="q-savehelp" hidden>Saving puts the recordings on the phone, so the list keeps playing where there is no signal. They stay saved until you remove them on the Offline page.</p>
-    <button class="cm-btn" id="q-nb" type="button">Open my notebook</button>
     <h3 class="q-h3">Add readings</h3>
     <p class="cm-help">Open a collection and tap a reading to add it. Tap it again to take it off. You can also tap the + beside any reading on its own tab.</p>
     <div class="q-cols" id="q-cols"></div>
@@ -851,22 +855,69 @@ html.q-on .mini { bottom: calc(var(--qbar-h, 0px) + 8px) !important; }
     readSaved().then(paintSheetState);
     renderCols();
   }
-  // ------------------------------------------------------------------ the notebook: every highlight and note, in one place
+  // ------------------------------------------------------------------ the notebook: its own page, a ruled notebook
+  // (Aaron, 28 Nov: "a separate page, that's themed as a notebook, for notes and highlights")
+  if (!document.querySelector('link[data-nbk-font]')) {
+    const lf = document.createElement('link'); lf.rel = 'stylesheet'; lf.dataset.nbkFont = '1';
+    lf.href = 'https://fonts.googleapis.com/css2?family=Caveat:wght@400;600&display=swap'; document.head.appendChild(lf);
+  }
   const nbBtn = document.createElement('button');
   nbBtn.className = 'tab of-tab q-tab'; nbBtn.id = 'nb-open'; nbBtn.type = 'button'; nbBtn.setAttribute('aria-haspopup', 'dialog'); nbBtn.setAttribute('aria-label', 'Notebook');
   nbBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h11a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H6z"/><path d="M6 3.5v17M9.5 8h6M9.5 11.5h6"/></svg><span class="q-label">Notebook</span>';
   if (tabBtn.classList.contains('q-compact')) nbBtn.classList.add('q-compact');
   tabBtn.after(nbBtn);
+  const nbcss = document.createElement('style');
+  nbcss.textContent = `
+.nbk { position: fixed; inset: 0; z-index: 32; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  background: radial-gradient(120% 80% at 50% 0%, #5b3d22, #2e1d10 70%); padding: calc(14px + env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
+.nbk[hidden] { display: none !important; }
+.nbk-book { position: relative; max-width: 640px; margin: 0 auto; border-radius: 6px 12px 12px 6px; background: #1f3b5a;
+  box-shadow: 0 18px 40px rgba(0,0,0,.55), inset 0 0 0 2px rgba(255,255,255,.05); padding: 10px 10px 10px 26px; }
+.nbk-book::before { content: ""; position: absolute; left: 6px; top: 18px; bottom: 18px; width: 14px;   /* the spiral */
+  background: radial-gradient(circle at 7px 7px, #d9d4c7 0 3.5px, #8c877c 4px, transparent 5px) 0 0 / 14px 26px repeat-y; }
+.nbk-paper { position: relative; min-height: calc(100dvh - 60px); border-radius: 2px 8px 8px 2px; color: #1d2a44;
+  background: linear-gradient(90deg, transparent 46px, #d8737a 46px, #d8737a 47.5px, transparent 47.5px),
+    repeating-linear-gradient(180deg, transparent 0 31px, #a9c3dd 31px 32px) 0 96px / 100% 100% no-repeat, #fbf8ef;
+  padding: 18px 16px 40px 58px; font-family: Alegreya, Georgia, serif; }
+.nbk-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 64px; }
+.nbk h2 { margin: 0; font: 600 44px/1 Caveat, "Segoe Print", cursive; color: #1d2a44; }
+.nbk-x { flex: none; min-height: 40px; padding: 6px 16px; border-radius: 999px; border: 1.5px solid #1d2a44; background: transparent; color: #1d2a44; font: 600 17px var(--ui, system-ui); cursor: pointer; }
+.nbk-lede { margin: 0; height: 32px; line-height: 32px; font: italic 15px/32px Alegreya, Georgia, serif; color: #4a5872; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nbk-tools { display: flex; gap: 8px; align-items: center; min-height: 64px; flex-wrap: wrap; }
+.nbk-tools input { flex: 1 1 160px; min-width: 0; height: 40px; box-sizing: border-box; padding: 4px 12px; border: 0; border-bottom: 1.5px solid #1d2a44; background: transparent; color: #1d2a44; font: 26px/1 Caveat, cursive; }
+.nbk-tools input::placeholder { color: #7d8aa3; }
+.nbk-btn { min-height: 40px; padding: 4px 14px; border-radius: 999px; border: 1.5px solid #1d2a44; background: transparent; color: #1d2a44; font: 600 15px var(--ui, system-ui); cursor: pointer; }
+.nbk-sum { margin: 0; height: 32px; font: 22px/32px Caveat, cursive; color: #4a5872; }
+.nbk-col { margin: 0; height: 64px; display: flex; align-items: flex-end; padding-bottom: 6px; box-sizing: border-box; font: 600 34px/1 Caveat, cursive; color: #8a2430; }
+.nbk-read { margin: 0; height: 32px; font: 600 26px/32px Caveat, cursive; color: #1d2a44; text-decoration: underline 1.5px #1d2a44; text-underline-offset: 4px; }
+.nbk-e { position: relative; margin: 0 0 32px; }
+.nbk-ref { display: flex; align-items: center; gap: 6px; height: 32px; }
+.nbk-ref b { flex: 1; min-width: 0; font: 700 13px/32px var(--ui, system-ui); letter-spacing: .12em; text-transform: uppercase; color: #4a5872; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nbk-ref button { flex: none; width: 34px; height: 30px; border: 0; background: none; color: #4a5872; cursor: pointer; display: grid; place-items: center; border-radius: 6px; }
+.nbk-ref button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.nbk-ref button.done { color: #2f7a3f; }
+.nbk-v { margin: 0; font: italic 18px/32px Alegreya, Georgia, serif; color: #2b3550; }
+.nbk-v mark { color: inherit; padding: 0 2px; border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.nbk-n { display: block; width: 100%; box-sizing: border-box; border: 0; background: transparent; padding: 0; margin: 0; resize: none; overflow: hidden;
+  font: 27px/32px Caveat, "Segoe Print", cursive; color: #1a3d8f; min-height: 32px; }
+.nbk-n::placeholder { color: #9aa8c2; }
+.nbk-n:focus { outline: none; background: rgba(255,240,180,.35); }
+.nbk-saved { position: absolute; right: 0; bottom: -26px; font: 20px Caveat, cursive; color: #2f7a3f; }
+.nbk-empty { margin: 0; font: 26px/32px Caveat, cursive; color: #4a5872; }
+.nbk-foot { margin: 32px 0 0; font: italic 14px/32px Alegreya, Georgia, serif; color: #6a7690; }
+.nbk button:focus-visible, .nbk input:focus-visible { outline: 2px solid #1a3d8f; outline-offset: 2px; }
+@media (prefers-color-scheme: dark) { .nbk-paper { filter: brightness(.93); } }`;
+  document.head.appendChild(nbcss);
   const nb = document.createElement('section');
-  nb.className = 'cm'; nb.id = 'nb'; nb.hidden = true; nb.setAttribute('role', 'dialog'); nb.setAttribute('aria-modal', 'true'); nb.setAttribute('aria-labelledby', 'nb-h');
-  nb.innerHTML = `<div class="cm-in">
-    <div class="cm-head"><h2 id="nb-h">Notebook</h2><button class="cm-x" id="nb-close" type="button">Close</button></div>
-    <p class="cm-lede">Your highlights and notes. To add one, open a reading full screen and tap a verse.</p>
-    <div class="nb-tools"><input type="search" id="nb-find" placeholder="Search your notes" aria-label="Search your notes"><button class="cm-btn" id="nb-share" type="button">Share my notes</button></div>
-    <p class="of-sum" id="nb-sum"></p>
+  nb.className = 'nbk'; nb.id = 'nb'; nb.hidden = true; nb.setAttribute('role', 'dialog'); nb.setAttribute('aria-modal', 'true'); nb.setAttribute('aria-labelledby', 'nb-h');
+  nb.innerHTML = `<div class="nbk-book"><div class="nbk-paper">
+    <div class="nbk-top"><h2 id="nb-h">Notebook</h2><button class="nbk-x" id="nb-close" type="button">Close</button></div>
+    <p class="nbk-lede">Tap a verse in a book to mark it here.</p>
+    <div class="nbk-tools"><input type="search" id="nb-find" placeholder="search…" aria-label="Search your notes"><button class="nbk-btn" id="nb-share" type="button">Share</button></div>
+    <p class="nbk-sum" id="nb-sum"></p>
     <div id="nb-list"></div>
-    <p class="cm-help">Notes are kept on this phone. On an iPhone, the home-screen Psalter and Safari each keep their own notebook.</p>
-  </div>`;
+    <p class="nbk-foot">Kept on this phone. On an iPhone, the home-screen Psalter and Safari each keep their own notebook.</p>
+  </div></div>`;
   document.body.appendChild(nb);
   const nbOpen = () => { nb.hidden = false; document.documentElement.classList.add('cm-open'); renderNotebook(); $('nb-close').focus(); };
   const nbClose = () => { nb.hidden = true; document.documentElement.classList.remove('cm-open'); };
@@ -875,7 +926,6 @@ html.q-on .mini { bottom: calc(var(--qbar-h, 0px) + 8px) !important; }
   nb.addEventListener('keydown', e => { if (e.key === 'Escape') nbClose(); });
   $('nb-find').addEventListener('input', () => renderNotebook());
   const COLS_ORDER = ['psalter', 'revelation', 'judges', 'mighty', 'prayers', 'matthew', 'proverbs', 'prophets'];
-  const verseNo = l => { const m = String(l || '').match(/(\d+)(?!.*\d)/); return m ? +m[1] : 0; };
   function notebookEntries() {
     const M = getMarks(), q = ($('nb-find').value || '').trim().toLowerCase();
     return Object.entries(M).filter(([, m]) => !q || [m.t, m.v, m.x, m.n].join(' ').toLowerCase().includes(q))
@@ -884,32 +934,32 @@ html.q-on .mini { bottom: calc(var(--qbar-h, 0px) + 8px) !important; }
   function renderNotebook() {
     const box = $('nb-list'); box.innerHTML = '';
     const all = Object.keys(getMarks()).length, list = notebookEntries();
-    $('nb-sum').textContent = all ? (list.length === all ? all + (all === 1 ? ' highlight or note' : ' highlights and notes') : list.length + ' of ' + all + ' match') : '';
+    $('nb-sum').textContent = all ? (list.length === all ? all + (all === 1 ? ' entry' : ' entries') : list.length + ' of ' + all + ' found') : '';
     $('nb-share').hidden = !all;
-    if (!all) { const p = document.createElement('p'); p.className = 'q-empty'; p.textContent = 'Nothing here yet. Open a reading full screen and tap a verse to highlight it or write a note.'; box.appendChild(p); return; }
-    let lastCol = null, lastRead = null, ul = null;
+    if (!all) { const p = document.createElement('p'); p.className = 'nbk-empty'; p.textContent = 'Nothing written yet. Open a reading full screen and tap a verse.'; box.appendChild(p); return; }
+    let lastCol = null, lastRead = null;
     for (const [key, m] of list) {
-      if (m.k !== lastCol) { const h = document.createElement('h3'); h.className = 'q-h3'; h.textContent = (COLS.find(c => c[0] === m.k) || [, NAMES[m.k] || ''])[1]; box.appendChild(h); lastCol = m.k; lastRead = null; }
-      if (m.u !== lastRead) { const h = document.createElement('div'); h.className = 'nb-read'; h.textContent = m.t; box.appendChild(h); ul = document.createElement('ul'); ul.className = 'q-list'; box.appendChild(ul); lastRead = m.u; }
-      const li = document.createElement('li'); li.className = 'q-item q-mk';
+      if (m.k !== lastCol) { const h = document.createElement('h3'); h.className = 'nbk-col'; h.textContent = (COLS.find(c => c[0] === m.k) || [, NAMES[m.k] || ''])[1]; box.appendChild(h); lastCol = m.k; lastRead = null; }
+      if (m.u !== lastRead) { const h = document.createElement('p'); h.className = 'nbk-read'; h.textContent = m.t; box.appendChild(h); lastRead = m.u; }
       const col = (COLORS.find(c => c[0] === m.c) || [])[2];
-      li.innerHTML = `<span class="q-dot" style="background:${col || 'transparent'}"></span><div class="q-txt" style="cursor:default"><span class="q-t"></span><span class="q-x"></span>
-          <textarea class="nb-note" rows="2" placeholder="Add a note"></textarea><span class="nb-saved" aria-live="polite"></span></div>
-        <button class="qi" data-a="add" type="button" aria-label="Add these verses to my list"><svg viewBox="0 0 24 24" aria-hidden="true">${I.plus}</svg></button>
-        <button class="qi" data-a="x" type="button" aria-label="Remove highlight and note"><svg viewBox="0 0 24 24" aria-hidden="true">${I.x}</svg></button>`;
-      li.querySelector('.q-t').textContent = m.v;
-      li.querySelector('.q-x').textContent = m.x || '';
-      const ta = li.querySelector('.nb-note'); ta.value = m.n || '';
-      const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(320, ta.scrollHeight + 2) + 'px'; }; requestAnimationFrame(grow);
+      const e = document.createElement('article'); e.className = 'nbk-e';
+      e.innerHTML = `<div class="nbk-ref"><b></b>
+          <button data-a="add" type="button" aria-label="Add these verses to my list"><svg viewBox="0 0 24 24" aria-hidden="true">${I.plus}</svg></button>
+          <button data-a="x" type="button" aria-label="Tear out this page: remove highlight and note"><svg viewBox="0 0 24 24" aria-hidden="true">${I.x}</svg></button></div>
+        <p class="nbk-v"><mark></mark></p><textarea class="nbk-n" rows="1" placeholder="write a note…" aria-label="Note"></textarea><span class="nbk-saved" aria-live="polite"></span>`;
+      e.querySelector('b').textContent = m.v;
+      const mk2 = e.querySelector('mark'); mk2.textContent = m.x || ''; mk2.style.background = col ? col + '70' : 'transparent';
+      const ta = e.querySelector('.nbk-n'); ta.value = m.n || '';
+      const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.max(32, Math.ceil((ta.scrollHeight) / 32) * 32) + 'px'; }; requestAnimationFrame(grow);
       let tmr = 0;
       ta.addEventListener('input', () => { grow(); clearTimeout(tmr); tmr = setTimeout(() => { const N = getMarks(); if (!N[key]) return; N[key].n = ta.value.trim(); N[key].at = new Date().toISOString(); quietSave = true; putMarks(N); quietSave = false;
-        const sv = li.querySelector('.nb-saved'); sv.textContent = 'Saved'; setTimeout(() => { sv.textContent = ''; }, 1500); }, 600); });
-      const add = li.querySelector('[data-a="add"]');
+        const sv = e.querySelector('.nbk-saved'); sv.textContent = 'saved'; setTimeout(() => { sv.textContent = ''; }, 1500); }, 600); });
+      const add = e.querySelector('[data-a="add"]');
       add.addEventListener('click', () => { PsalterQueue.addPart({ u: m.u, t: m.t, k: m.k, d: 0, va: m.a || 0.001, vb: m.b, vl: m.v, fi: m.fi, ti: m.ti != null ? m.ti : m.fi });
         add.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${I.tick}</svg>`; add.classList.add('done'); toast('Added to your list: ' + m.t + ', ' + m.v.toLowerCase());
         setTimeout(() => { add.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${I.plus}</svg>`; add.classList.remove('done'); }, 2200); });
-      li.querySelector('[data-a="x"]').addEventListener('click', () => { if (!confirm('Remove this highlight and note?')) return; const N = getMarks(); delete N[key]; putMarks(N); renderNotebook(); });
-      ul.appendChild(li);
+      e.querySelector('[data-a="x"]').addEventListener('click', () => { if (!confirm('Remove this highlight and note?')) return; const N = getMarks(); delete N[key]; putMarks(N); renderNotebook(); });
+      box.appendChild(e);
     }
   }
   function notesText() {
@@ -922,7 +972,6 @@ html.q-on .mini { bottom: calc(var(--qbar-h, 0px) + 8px) !important; }
   });
   let quietSave = false;
   addEventListener('psalter-marks', () => { if (!nb.hidden && !quietSave) renderNotebook(); });
-  $('q-nb') && $('q-nb').addEventListener('click', () => { closeSheet(); nbOpen(); });
   function paintSheetState() {
     const n = S.items.length, total = S.items.reduce((a, x) => a + (x.d || 0), 0);
     $('q-sum').textContent = n ? n + (n === 1 ? ' reading · ' : ' readings · ') + long(total) : '';
