@@ -320,6 +320,7 @@ li:has(> .q-add) > .track { flex: 1; min-width: 0; }
 .mk-sw button { width: 46px; height: 46px; border-radius: 50%; border: 2px solid var(--line); cursor: pointer; }
 .mk-sw button[aria-pressed="true"] { outline: 3px solid var(--fg); outline-offset: 2px; }
 .mk-sw button.none { background: var(--surface); color: var(--muted); font: 600 13px var(--ui); width: auto; padding: 0 14px; border-radius: 999px; }
+.mk-range[hidden] { display: none; }
 .mk-txt { font-family: var(--body, Georgia, serif); font-size: 18px; line-height: 1.45; margin: 0; color: var(--fg); max-height: 30dvh; overflow-y: auto; }
 .mk-note { width: 100%; box-sizing: border-box; min-height: 110px; font: 17px/1.4 var(--ui); padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); resize: vertical; }
 .mk-note:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }`;
@@ -328,21 +329,34 @@ li:has(> .q-add) > .track { flex: 1; min-width: 0; }
   const KEYS = { revelation: 'revelation', judges: 'judges', prayers: 'prayers', matthew: 'matthew', proverbs: 'proverbs', prophets: 'prophets', mighty: 'mighty', '': 'psalter' };
   function curTrack() { try { const T = (0, eval)('TRACKS'), c = (0, eval)('cur'); return T[c()]; } catch (e) { return null; } }
   const markKey = (url, lab) => url + '#' + lab;
+  function marksByVerse(url) {   // verse label -> { key, m, last } for this reading (a mark may cover several verses)
+    const M = getMarks(), out = {};
+    for (const [key, m] of Object.entries(M)) {
+      if (!key.startsWith(url + '#')) continue;
+      const labs = m.labs || [key.slice(url.length + 1)];
+      labs.forEach((l, j) => { out[l] = { key, m, last: j === labs.length - 1 }; });
+    }
+    return out;
+  }
   function paintMarks(root) {
     const t = curTrack(); if (!t) return;
-    const url = new URL(t.file, location.href).href, M = getMarks();
-    (root || document).querySelectorAll('.bk-v[data-v]').forEach(v => {
-      const m = M[markKey(url, v.dataset.v)];
+    const url = new URL(t.file, location.href).href, by = marksByVerse(url);
+    const all = [...(root || document).querySelectorAll('.bk-v[data-v]')];
+    all.forEach((v, i) => {
+      const hit = by[v.dataset.v], m = hit && hit.m;
       for (const [k] of COLORS) v.classList.toggle('hl-' + k, !!m && m.c === k);
-      v.classList.toggle('has-note', !!m && !!m.n);
+      const lastOfMark = !!m && !!m.n && hit.last && (!all[i + 1] || all[i + 1].dataset.v !== v.dataset.v || all[i + 1].parentNode !== v.parentNode);
+      v.classList.toggle('has-note', lastOfMark);
     });
   }
   // the chooser for one verse
   const mdlg = document.createElement('div'); mdlg.className = 'rep-dlg';
   mdlg.innerHTML = `<div class="rep-card" role="dialog" aria-modal="true" aria-labelledby="mk-h">
-    <h2 id="mk-h"></h2><p class="mk-txt"></p>
+    <h2 id="mk-h"></h2>
+    <div class="rep-range mk-range"><label>From <select class="mk-from"></select></label><label>to <select class="mk-to"></select></label></div>
+    <p class="mk-txt"></p>
     <div class="rep-k">Highlight</div><div class="mk-sw"></div>
-    <div class="rep-k">Note</div><textarea class="mk-note" rows="4" placeholder="Write a note on this verse"></textarea>
+    <div class="rep-k">Note</div><textarea class="mk-note" rows="4" placeholder="Write a note on these verses"></textarea>
     <div class="rep-row"><button class="go mk-save" type="button">Save</button><button class="mk-add" type="button">Add to my list</button><button class="mk-x" type="button">Close</button></div>
   </div>`;
   let mk = null;   // { key, url, lab, title, text, a, b, k, color }
@@ -351,16 +365,33 @@ li:has(> .q-add) > .track { flex: 1; min-width: 0; }
     for (const [k, name, c] of COLORS) { const b = document.createElement('button'); b.type = 'button'; b.style.background = c; b.setAttribute('aria-label', name); b.setAttribute('aria-pressed', String(mk.color === k)); b.addEventListener('click', () => { mk.color = k; drawSw(); }); sw.appendChild(b); }
     const n = document.createElement('button'); n.type = 'button'; n.className = 'none'; n.textContent = 'None'; n.setAttribute('aria-pressed', String(!mk.color)); n.addEventListener('click', () => { mk.color = ''; drawSw(); }); sw.appendChild(n);
   }
+  let mkSpans = [];
+  function setRangeMk(fi, ti) {      // the verses the highlight covers: from fi to ti (indexes into mkSpans)
+    const sp = mkSpans; if (!sp.length) return;
+    fi = Math.max(0, Math.min(sp.length - 1, fi)); ti = Math.max(fi, Math.min(sp.length - 1, ti));
+    mk.fi = fi; mk.ti = ti; mk.a = sp[fi].a; mk.b = sp[ti].b; mk.labs = sp.slice(fi, ti + 1).map(x => x.lab);
+    mk.name = rangeName(sp, fi, ti); mk.text = sp.slice(fi, ti + 1).map(x => x.text).join(' ');
+    mdlg.querySelector('#mk-h').textContent = mk.title + ' \u00b7 ' + mk.name;
+    mdlg.querySelector('.mk-txt').textContent = mk.text;
+    const fill = (sel, val, lo) => { sel.innerHTML = ''; sp.forEach((x, k) => { if (k < lo) return; const o = document.createElement('option'); o.value = k;
+      const w = x.text.split(' '); o.textContent = (x.unit === 'verse' ? (x.lab === 'title' ? 'Heading' : x.lab.replace(/^\d+:/, '')) : k + 1) + ' \u00b7 ' + w.slice(0, 6).join(' ') + (w.length > 6 ? '\u2026' : ''); sel.appendChild(o); }); sel.value = val; };
+    fill(mdlg.querySelector('.mk-from'), fi, 0); fill(mdlg.querySelector('.mk-to'), ti, fi);
+  }
   async function openMark(span) {
     const t = curTrack(); if (!t) return;
     const lab = span.dataset.v, url = new URL(t.file, location.href).href;
-    await clips(); const sp = spansOf(url) || [], i = sp.length && sp[0].unit !== 'verse' ? sp.findIndex(x => x.lab === lab) : sp.findIndex(x => x.lab === lab);
-    const s0 = sp[i] || { a: 0, b: 0, text: span.textContent, unit: 'verse', lab };
-    const name = s0.unit === 'verse' ? (lab === 'title' ? 'Heading' : 'Verse ' + lab.replace(/^\d+:/, '')) : 'Line ' + (i + 1);
-    const M = getMarks(), key = markKey(url, lab), old = M[key] || {};
-    mk = { key, url, lab, title: t.title, name, text: s0.text || span.textContent.trim(), a: s0.a, b: s0.b, k: KEYS[DIRK] || 'psalter', color: old.c || (old.n ? '' : 'gold'), fi: i };
-    mdlg.querySelector('#mk-h').textContent = t.title + ' · ' + name;
-    mdlg.querySelector('.mk-txt').textContent = mk.text;
+    await clips(); const sp = mkSpans = spansOf(url) || [];
+    const hit = marksByVerse(url)[lab], old = hit ? hit.m : {};
+    mk = { key: hit ? hit.key : markKey(url, lab), url, lab, title: t.title, k: KEYS[DIRK] || 'psalter', color: old.c || (old.n ? '' : 'gold') };
+    mdlg.querySelector('.mk-range').hidden = !sp.length;
+    if (sp.length) {
+      const i = Math.max(0, sp.findIndex(x => x.lab === lab));
+      const fi = hit && old.labs ? sp.findIndex(x => x.lab === old.labs[0]) : i, ti = hit && old.labs ? sp.findIndex(x => x.lab === old.labs[old.labs.length - 1]) : i;
+      setRangeMk(fi < 0 ? i : fi, ti < 0 ? i : ti);
+    } else {
+      Object.assign(mk, { name: 'Verse ' + lab, text: span.textContent.trim(), a: 0, b: 0, labs: [lab], fi: 0, ti: 0 });
+      mdlg.querySelector('#mk-h').textContent = t.title + ' \u00b7 ' + mk.name; mdlg.querySelector('.mk-txt').textContent = mk.text;
+    }
     mdlg.querySelector('.mk-note').value = old.n || '';
     mdlg.querySelector('.mk-add').hidden = !(TOP && TOP.PsalterQueue && TOP.PsalterQueue.addPart);
     drawSw(); if (!mdlg.parentNode) document.body.appendChild(mdlg);
@@ -368,17 +399,22 @@ li:has(> .q-add) > .track { flex: 1; min-width: 0; }
   }
   function saveMark() {
     const M = getMarks(), n = mdlg.querySelector('.mk-note').value.trim();
-    if (!mk.color && !n) delete M[mk.key];
-    else M[mk.key] = { c: mk.color || '', n, t: mk.title, v: mk.name, x: mk.text, u: mk.url, k: mk.k, a: mk.a, b: mk.b, fi: mk.fi, at: new Date().toISOString() };
+    delete M[mk.key];
+    // a new range takes over any other highlight on the same verses
+    const by = marksByVerse(mk.url); for (const l of mk.labs) if (by[l]) delete M[by[l].key];
+    const key = markKey(mk.url, mk.labs[0]);
+    if (mk.color || n) M[key] = { c: mk.color || '', n, t: mk.title, v: mk.name, x: mk.text, u: mk.url, k: mk.k, a: mk.a, b: mk.b, fi: mk.fi, ti: mk.ti, labs: mk.labs, at: new Date().toISOString() };
     putMarks(M); paintMarks(); mdlg.classList.remove('on');
     note(!mk.color && !n ? 'Highlight removed.' : 'Saved.');
   }
   mdlg.querySelector('.mk-save').addEventListener('click', saveMark);
+  mdlg.querySelector('.mk-from').addEventListener('change', e => { const f = +e.target.value; setRangeMk(f, Math.max(f, mk.ti)); });
+  mdlg.querySelector('.mk-to').addEventListener('change', e => setRangeMk(mk.fi, +e.target.value));
   mdlg.querySelector('.mk-x').addEventListener('click', () => mdlg.classList.remove('on'));
   mdlg.addEventListener('click', e => { if (e.target === mdlg) mdlg.classList.remove('on'); });
   mdlg.addEventListener('keydown', e => { if (e.key === 'Escape') mdlg.classList.remove('on'); });
   mdlg.querySelector('.mk-add').addEventListener('click', () => {
-    try { TOP.PsalterQueue.addPart({ u: mk.url, t: mk.title, k: mk.k, d: 0, va: mk.a || 0.001, vb: mk.b, vl: mk.name, fi: mk.fi, ti: mk.fi }); note('Added to your list: ' + mk.title + ', ' + mk.name.toLowerCase()); } catch (e) {}
+    try { TOP.PsalterQueue.addPart({ u: mk.url, t: mk.title, k: mk.k, d: 0, va: mk.a || 0.001, vb: mk.b, vl: mk.name, fi: mk.fi, ti: mk.ti }); note('Added to your list: ' + mk.title + ', ' + mk.name.toLowerCase()); } catch (e) {}
   });
   document.addEventListener('click', e => {
     const v = e.target.closest && e.target.closest('.fs .bk-v[data-v]'); if (!v) return;
@@ -816,7 +852,7 @@ html.q-on .mini { bottom: calc(var(--qbar-h, 0px) + 8px) !important; }
         li.querySelector('.q-m').textContent = NAMES[m.k] || '';
         li.querySelector('.q-x').textContent = m.x || '';
         li.querySelector('.q-note').textContent = m.n || '';
-        li.querySelector('[data-a="add"]').addEventListener('click', () => { PsalterQueue.addPart({ u: m.u, t: m.t, k: m.k, d: 0, va: m.a || 0.001, vb: m.b, vl: m.v, fi: m.fi, ti: m.fi }); toast('Added to your list: ' + m.t + ', ' + m.v.toLowerCase()); });
+        li.querySelector('[data-a="add"]').addEventListener('click', () => { PsalterQueue.addPart({ u: m.u, t: m.t, k: m.k, d: 0, va: m.a || 0.001, vb: m.b, vl: m.v, fi: m.fi, ti: m.ti != null ? m.ti : m.fi }); toast('Added to your list: ' + m.t + ', ' + m.v.toLowerCase()); });
         li.querySelector('[data-a="x"]').addEventListener('click', () => { if (!confirm('Remove this highlight and note?')) return; const N = getMarks(); delete N[key]; putMarks(N); renderMarks(); });
         ul.appendChild(li);
       }
