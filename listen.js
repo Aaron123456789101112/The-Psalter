@@ -15,9 +15,11 @@
   // ------------------------------------------------------------------ 1. keep playing
   const MP = HTMLMediaElement.prototype, origPlay = MP.play, origPause = MP.pause;
   const guarded = new WeakSet();
+  let lastMedia = null;   // this page's own player, once it has played
   MP.pause = function () { this.__byUser = true; return origPause.apply(this, arguments); };
   MP.play = function () {
     this.__byUser = false; this.__started = true; this.__tries = 0; guard(this);
+    if (!this.__queue) lastMedia = this;
     try { if (!this.__queue && TOP && TOP.PsalterQueue) TOP.PsalterQueue.otherStarted(window); } catch (e) {}
     return origPlay.apply(this, arguments);
   };
@@ -96,6 +98,166 @@ li:has(> .q-add) > .track { flex: 1; min-width: 0; }
     if (list && 'MutationObserver' in window) new MutationObserver(() => { clearTimeout(startButtons.t); startButtons.t = setTimeout(addButtons, 50); }).observe(list, { childList: true });
     addEventListener('psalter-queue', addButtons);
   };
+
+
+  // ------------------------------------------------------------------ 4. repeat a reading, or one verse, n times or forever
+  const ROOT = new URL(/\/(revelation|judges|prayers|matthew|proverbs|prophets|mighty)\/[^/]*$/.test(location.pathname) ? '../' : './', location.href).href;
+  let CLIPS = null, clipsP = null;
+  const clips = () => clipsP || (clipsP = fetch(ROOT + 'clip/clips.json').then(r => r.json()).then(d => (CLIPS = d)).catch(() => { clipsP = null; return null; }));
+  function spansOf(src) {      // verses (or lines) of a recording, with a verse's pieces joined into one span
+    if (!CLIPS || !src) return null;
+    const key = decodeURI(src.replace(ROOT, '').split('?')[0]), c = CLIPS[key]; if (!c || !c.segs) return null;
+    const out = [];
+    for (const [a, b, lab, text] of c.segs) {
+      const last = out[out.length - 1];
+      if (c.unit === 'verse' && last && last.lab === lab) { last.b = b; last.text += ' ' + text; }
+      else out.push({ a, b, lab, text, unit: c.unit });
+    }
+    return out;
+  }
+  const spanName = sp => sp.unit === 'verse' ? (sp.lab === 'title' ? 'The heading' : 'Verse ' + sp.lab) : 'This line';
+  const R = new Map();   // element -> { mode, left, src, a, b, name }
+  function tickRepeat(el) {
+    const r = R.get(el); if (!r) return;
+    if (el.currentSrc !== r.src) { stopRepeat(el); return; }           // moved to another reading
+    const t = el.currentTime, d = el.duration || 0;
+    if (r.mode === 'chapter') {
+      if (r.prevT > d - 2 && t < 2 && d && r.left > 0) { r.left--; paintRepeat(); }
+      el.loop = r.left > 0; r.prevT = t; return;
+    }
+    if (!r.jumping && (t < r.a - 1.5 || t > r.b + 2)) { stopRepeat(el); return; }   // the listener moved away
+    if (t >= r.b - 0.12) {
+      if (r.left > 0) { r.left--; r.jumping = true; try { el.currentTime = Math.max(0, r.a - 0.15); } catch (e) {} setTimeout(() => { r.jumping = false; }, 600); paintRepeat(); }
+      else stopRepeat(el, true);
+    }
+  }
+  function stopRepeat(el, done) { const r = R.get(el); if (!r) return; R.delete(el); if (r.mode === 'chapter') el.loop = false; paintRepeat(); if (done) note(r.name + ': finished repeating.'); }
+  function startRepeat(el, mode, times, span) {
+    stopRepeat(el);
+    const left = times === Infinity ? Infinity : times - 1;
+    if (mode === 'chapter') R.set(el, { mode, left, src: el.currentSrc, name: 'This reading', prevT: el.currentTime });
+    else R.set(el, { mode, left: times === Infinity ? Infinity : times - 1, src: el.currentSrc, a: span.a, b: span.b, name: spanName(span) });
+    if (mode === 'chapter') el.loop = left > 0;
+    else if (el.currentTime < span.a - 0.5 || el.currentTime > span.b) { try { el.currentTime = Math.max(0, span.a - 0.15); } catch (e) {} }
+    if (!el.__repWired) { el.__repWired = true; el.addEventListener('timeupdate', () => tickRepeat(el)); el.addEventListener('emptied', () => stopRepeat(el)); el.addEventListener('ended', () => stopRepeat(el, true)); }
+    paintRepeat();
+  }
+  setInterval(() => { for (const el of R.keys()) if (!el.paused) tickRepeat(el); }, 100);
+  const left = r => r.left === Infinity ? 'over and over' : r.left === 0 ? 'last time' : r.left + (r.left === 1 ? ' more time' : ' more times');
+  const LOOP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2.5l3 3-3 3"/><path d="M4 11.5v-1a5 5 0 0 1 5-5h11"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 12.5v1a5 5 0 0 1-5 5H4"/></svg>';
+  const rcss = document.createElement('style');
+  rcss.textContent = `
+.repbtn { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; font-family: var(--ui); font-size: 16px; font-weight: 500;
+  min-height: 44px; padding: 10px 18px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--fg); cursor: pointer; }
+.repbtn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.fs-top .fs-rep { margin-left: auto; }
+.fs-top .fs-rep svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.fs-top .fs-rep.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.rep-dlg { z-index: 60 !important; }
+.repbtn.on { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.repbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.rep-dlg { position: fixed; inset: 0; z-index: 50; display: none; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.35); }
+.rep-dlg.on { display: flex; }
+.rep-card { width: min(560px, 100%); box-sizing: border-box; background: var(--bg); color: var(--fg); border-radius: 20px 20px 0 0; border: 1px solid var(--line);
+  padding: 20px 16px calc(20px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; max-height: 90dvh; overflow-y: auto; }
+.rep-card h2 { font-family: var(--display); font-weight: 400; font-size: 26px; margin: 0; }
+.rep-card p { margin: 0; font-family: var(--ui); font-size: 15px; color: var(--muted); }
+.rep-card .rep-k { font-family: var(--ui); font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
+.rep-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.rep-opts button { font-family: var(--ui); font-size: 16px; min-height: 46px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--fg); cursor: pointer; text-align: left; }
+.rep-opts button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.rep-opts button small { display: block; font-size: 13px; opacity: .8; max-width: 30ch; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rep-opts button:disabled { opacity: .45; cursor: default; }
+.rep-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+.rep-row button { font-family: var(--ui); font-size: 17px; font-weight: 500; min-height: 50px; padding: 12px 22px; border-radius: 999px; cursor: pointer; border: 1px solid var(--line); background: transparent; color: var(--fg); }
+.rep-row button.go { border: 0; background: var(--accent); color: var(--accent-ink); }
+.rep-opts button:focus-visible, .rep-row button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rep-note { position: fixed; left: 50%; bottom: calc(110px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 45; max-width: calc(100% - 32px);
+  font-family: var(--ui); font-size: 15px; padding: 10px 16px; border-radius: 999px; background: var(--fg); color: var(--bg); opacity: 0; transition: opacity .25s; pointer-events: none; }
+.rep-note.on { opacity: 1; }`;
+  document.head.appendChild(rcss);
+  let noteEl = null, noteT = 0;
+  function note(m) {
+    if (!noteEl) { noteEl = document.createElement('div'); noteEl.className = 'rep-note'; noteEl.setAttribute('role', 'status'); document.body.appendChild(noteEl); }
+    noteEl.textContent = m; noteEl.classList.add('on'); clearTimeout(noteT); noteT = setTimeout(() => noteEl.classList.remove('on'), 2200);
+  }
+  const repButtons = [];   // [{ btn, getEl }]
+  function paintRepeat() {
+    for (const { btn, getEl } of repButtons) {
+      const el = getEl(), r = el && R.get(el), lab = btn.querySelector('span');
+      btn.classList.toggle('on', !!r);
+      if (lab) lab.textContent = r ? 'Repeat: ' + (r.mode === 'chapter' ? 'reading' : r.name.toLowerCase()) + ', ' + left(r) : 'Repeat';
+      btn.setAttribute('aria-label', r ? 'Repeating ' + r.name.toLowerCase() + ', ' + left(r) + '. Change or stop' : 'Repeat this reading or one verse');
+    }
+  }
+  // the chooser
+  const dlg = document.createElement('div'); dlg.className = 'rep-dlg';
+  dlg.innerHTML = `<div class="rep-card" role="dialog" aria-modal="true" aria-labelledby="rep-h">
+    <h2 id="rep-h">Repeat</h2><p class="rep-what"></p>
+    <div class="rep-k">What to repeat</div><div class="rep-opts rep-mode"></div>
+    <div class="rep-k">How many times</div><div class="rep-opts rep-times"></div>
+    <div class="rep-row"><button class="go rep-go" type="button">Start</button><button class="rep-stop" type="button">Stop repeating</button><button class="rep-x" type="button">Cancel</button></div>
+  </div>`;
+  let dlgEl = null, dlgMode = 'chapter', dlgTimes = 3, dlgSpan = null, dlgSpans = null;
+  const TIMES = [[2, '2 times'], [3, '3 times'], [5, '5 times'], [7, '7 times'], [10, '10 times'], [Infinity, 'Forever']];
+  function drawDlg() {
+    const m = dlg.querySelector('.rep-mode'); m.innerHTML = '';
+    const opt = (box, on, html, f, dis) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = html; b.setAttribute('aria-pressed', String(on)); b.disabled = !!dis; b.addEventListener('click', f); box.appendChild(b); };
+    opt(m, dlgMode === 'chapter', 'The whole reading', () => { dlgMode = 'chapter'; drawDlg(); });
+    if (dlgSpans) {
+      const i = dlgSpans.indexOf(dlgSpan);
+      opt(m, dlgMode === 'verse', esc2(spanName(dlgSpan)) + '<small>' + esc2(dlgSpan.text) + '</small>', () => { dlgMode = 'verse'; drawDlg(); });
+      opt(m, false, '← Earlier', () => { dlgSpan = dlgSpans[Math.max(0, i - 1)]; dlgMode = 'verse'; drawDlg(); }, i <= 0);
+      opt(m, false, 'Later →', () => { dlgSpan = dlgSpans[Math.min(dlgSpans.length - 1, i + 1)]; dlgMode = 'verse'; drawDlg(); }, i >= dlgSpans.length - 1);
+    }
+    const t = dlg.querySelector('.rep-times'); t.innerHTML = '';
+    for (const [n, lab] of TIMES) opt(t, dlgTimes === n, lab, () => { dlgTimes = n; drawDlg(); });
+    dlg.querySelector('.rep-stop').hidden = !R.get(dlgEl);
+  }
+  const esc2 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  async function openRepeat(getEl, title) {
+    const el = getEl();
+    if (!el || !el.currentSrc) {
+      let webaudio = false; try { webaudio = (0, eval)('engine') === 'webaudio'; } catch (e) {}
+      note(webaudio ? 'Repeat works in Safari or the home-screen app.' : 'Start a reading first, then tap Repeat.'); return;
+    }
+    dlgEl = el; await clips();
+    dlgSpans = spansOf(el.currentSrc);
+    const t = el.currentTime, r = R.get(el);
+    dlgSpan = dlgSpans ? (dlgSpans.filter(s => s.a <= t + 0.2).pop() || dlgSpans[0]) : null;
+    if (r && r.mode === 'verse' && dlgSpans) dlgSpan = dlgSpans.find(s => s.a === r.a) || dlgSpan;
+    dlgMode = r ? r.mode : 'chapter'; dlgTimes = r ? (r.left === Infinity ? Infinity : dlgTimes) : dlgTimes;
+    dlg.querySelector('.rep-what').textContent = title() || '';
+    drawDlg(); if (!dlg.parentNode) document.body.appendChild(dlg);
+    dlg.classList.add('on'); dlg.querySelector('.rep-go').focus();
+  }
+  const closeDlg = () => dlg.classList.remove('on');
+  dlg.addEventListener('click', e => { if (e.target === dlg) closeDlg(); });
+  dlg.addEventListener('keydown', e => { if (e.key === 'Escape') closeDlg(); });
+  dlg.querySelector('.rep-x').addEventListener('click', closeDlg);
+  dlg.querySelector('.rep-stop').addEventListener('click', () => { stopRepeat(dlgEl); closeDlg(); note('Repeat off.'); });
+  dlg.querySelector('.rep-go').addEventListener('click', () => {
+    if (dlgMode === 'verse' && !dlgSpan) dlgMode = 'chapter';
+    startRepeat(dlgEl, dlgMode, dlgTimes, dlgSpan); closeDlg();
+    if (dlgEl.paused) { const p = dlgEl.play(); if (p && p.catch) p.catch(() => {}); }
+  });
+  function addRepeatButton(anchor, getEl, title, cls) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = cls || 'repbtn';
+    b.innerHTML = LOOP + (cls ? '' : '<span>Repeat</span>');
+    b.addEventListener('click', () => openRepeat(getEl, title));
+    anchor(b); repButtons.push({ btn: b, getEl }); paintRepeat(); return b;
+  }
+  // the page's own big player
+  (() => {
+    const fsb = document.querySelector('.player .fsbtn'), pl = document.querySelector('.player');
+    if (!pl) return;
+    const pageEl = () => lastMedia;
+    const title = () => (document.getElementById('now-title') || {}).textContent || '';
+    addRepeatButton(b => { if (fsb) fsb.after(b); else pl.appendChild(b); }, pageEl, title);
+    const fsTop = document.querySelector('.fs .fs-top');      // the full-screen player (miniplayer.js) gets one too
+    if (fsTop) addRepeatButton(b => fsTop.appendChild(b), pageEl, title, 'fs-x fs-rep');
+  })();
 
   if (!isTop) {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(startButtons, 0)); else setTimeout(startButtons, 0);
@@ -233,6 +395,7 @@ li:has(> .q-add) > .track { flex: 1; min-width: 0; }
   style.textContent = `
 .tab.q-tab { display: inline-flex; align-items: center; gap: 6px; }
 .tab.q-tab svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.tab.q-tab.q-compact .q-label { display: none; }
 .tab.q-tab .q-count { font-variant-numeric: tabular-nums; min-width: 1.4em; padding: 0 5px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 12px; line-height: 1.5; text-align: center; }
 .tab.q-tab .q-count:empty { display: none; }
 .qbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; display: none; box-sizing: border-box;
@@ -247,6 +410,8 @@ li:has(> .q-add) > .track { flex: 1; min-width: 0; }
 .qbar-title { font-family: var(--display); font-size: 19px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .qbar button.qb { flex: none; width: 46px; height: 46px; border: 0; border-radius: 50%; background: none; color: var(--fg); display: grid; place-items: center; cursor: pointer; }
 .qbar button.qb svg { width: 24px; height: 24px; fill: currentColor; }
+.qbar button.qb.qrep svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; width: 22px; height: 22px; }
+.qbar button.qb.qrep.on { color: var(--accent); }
 .qbar button.qb.play { width: 52px; height: 52px; background: var(--accent); color: var(--accent-ink); }
 .qbar button.qb:focus-visible, .qbar-text:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .qbar-seek { display: flex; align-items: center; gap: 10px; font-family: var(--ui); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -297,11 +462,13 @@ html.q-on .mini { bottom: calc(var(--qbar-h, 0px) + 8px) !important; }
   };
   // tab bar button
   const tabBtn = document.createElement('button');
-  tabBtn.className = 'tab q-tab'; tabBtn.id = 'q-open'; tabBtn.type = 'button'; tabBtn.setAttribute('aria-haspopup', 'dialog');
-  tabBtn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${I.list}</svg>My list <span class="q-count"></span>`;
+  tabBtn.className = 'tab of-tab q-tab'; tabBtn.id = 'q-open'; tabBtn.type = 'button'; tabBtn.setAttribute('aria-haspopup', 'dialog');
+  tabBtn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${I.list}</svg><span class="q-label">My list</span> <span class="q-count"></span>`;
+  tabBtn.setAttribute('aria-label', 'My list');
   const ofBtn = $('of-open'), bar0 = document.querySelector('.tabs');
   if (ofBtn) ofBtn.before(tabBtn); else if (bar0) bar0.appendChild(tabBtn);
   tabBtn.addEventListener('click', openSheet);
+  try { if (bar0 && getComputedStyle(bar0).flexWrap === 'nowrap') tabBtn.classList.add('q-compact'); } catch (e) {}   // one-row headers (book pages): icon only
 
   // the bar
   const bar = document.createElement('div'); bar.className = 'qbar'; bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'My list player');
@@ -312,6 +479,7 @@ html.q-on .mini { bottom: calc(var(--qbar-h, 0px) + 8px) !important; }
     <button class="qb" data-a="next" type="button" aria-label="Next in my list"><svg viewBox="0 0 24 24" aria-hidden="true">${I.next}</svg></button>
   </div><div class="qbar-seek"><span class="q-cur">0:00</span><input type="range" min="0" max="1000" value="0" step="1" aria-label="Position"><span class="q-dur">0:00</span></div></div>`;
   document.body.appendChild(bar);
+  addRepeatButton(b => bar.querySelector('[data-a="prev"]').before(b), () => (engaged ? qa : null), () => (S.items[S.i] || {}).t || '', 'qb qrep');
   const spacer = document.createElement('div'); spacer.setAttribute('aria-hidden', 'true'); document.body.appendChild(spacer);
   const bseek = bar.querySelector('input'); let dragging = false;
   bar.querySelector('.qbar-text').addEventListener('click', openSheet);
