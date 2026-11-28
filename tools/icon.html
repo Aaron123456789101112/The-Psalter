@@ -166,6 +166,36 @@ function iconFrame(a) {
   });
 }
 if (opt === "E") { iconFrame(420); lyre(512, 520, 1.06); }
+// F (28 Nov, Aaron: "make the gold border fit the shape a little better"): straight sides and rounded corners that run
+// parallel to the icon's own rounded-square outline, instead of E's bulging superellipse.
+function rrect(h, r, steps = 24) {   // a rounded square, h from the centre to each side, corner radius r, as points
+  const pts = [], C = 512;
+  [[1, 1, 0], [-1, 1, 90], [-1, -1, 180], [1, -1, 270]].forEach(([sx, sy, a0]) => {
+    const cx = C + sx * (h - r), cy = C + sy * (h - r);
+    for (let i = 0; i <= steps; i++) { const t = (a0 + 90 * i / steps) * Math.PI / 180; pts.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]); }
+  });
+  return pts;
+}
+function roundFrame(a, r) {
+  el("path", { d: pathOf(rrect(a + 30, r + 30)), fill: "none", stroke: "#000", "stroke-width": 7 }, blind);
+  el("path", { d: pathOf(rrect(a, r)), fill: "none", "stroke-width": 10 }, gilt);
+  el("path", { d: pathOf(rrect(a - 22, r - 22)), fill: "none", "stroke-width": 4.5 }, gilt);
+  for (const [x, y] of along(rrect(a - 11, r - 11, 60), 22)) el("circle", { cx: x, cy: y, r: 2.6, stroke: "none" }, gilt);
+  for (const [x, y, q] of [[512, 512 - a, 0], [512, 512 + a, 0], [512 - a, 512, 90], [512 + a, 512, 90]]) {
+    const g = el("g", { transform: `translate(${x} ${y}) rotate(${q})`, stroke: "none" }, gilt);
+    el("path", { d: "M0 -20l15 20-15 20-15-20z" }, g);
+    el("circle", { cx: -28, cy: 0, r: 5 }, g); el("circle", { cx: 28, cy: 0, r: 5 }, g);
+  }
+  const inner = a - 22, rin = r - 22, d = (inner - rin) + rin / Math.SQRT2 - 64;   // on the diagonal, inside the inner rule's corner
+  [[1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(([sx, sy]) => {
+    const g = el("g", { transform: `translate(${512 - sx * d} ${512 - sy * d}) scale(${sx} ${sy}) rotate(-45) scale(.8)`, stroke: "none" }, gilt);
+    el("path", { d: "M0 -16c8 11 8 22 0 42-8-20-8-31 0-42z" }, g);
+    el("path", { d: "M-6 8c-14-14-36-14-50 0 14 5 32 7 50 0zM6 8c14-14 36-14 50 0-14 5-32 7-50 0z" }, g);
+    el("circle", { cx: 0, cy: -26, r: 4.5 }, g);
+  });
+}
+const FR = +(new URLSearchParams(location.search).get("r") || 110);
+if (opt === "F") { roundFrame(424, FR); lyre(512, 520, 1.06); }
 if (opt === "L") {}
 if (opt === "D") { ovalFrame(372, 432); lyre(512, 520, 1.0); }
 if (opt === "B") {
