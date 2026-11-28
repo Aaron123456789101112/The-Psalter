@@ -10,6 +10,8 @@ usage: python3 make_book.py <index.html in> <out.html>
 import sys, subprocess, os
 
 src, out = sys.argv[1], sys.argv[2]
+# since the 28 Nov rollout the live pages ARE the book; the classic design to build from is in index-classic.html
+assert "the Psalter as a book" not in open(src, encoding="utf-8").read(), "run this on index-classic.html, not the live (book) index.html"
 here = os.path.dirname(os.path.abspath(__file__))
 tmp = out + ".luxe.tmp"
 subprocess.run([sys.executable, os.path.join(here, "make_library.py"), src, tmp, "luxe"], check=True)
@@ -1074,7 +1076,8 @@ FONTS = ('<link href="https://fonts.googleapis.com/css2?family=Bellefair&family=
          '&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">')
 base = os.path.dirname(os.path.abspath(src))
 for k, (folder, name, dark, mid, ribbon) in OTHERS.items():
-    path = os.path.join(base, folder, "index.html")
+    path = os.path.join(base, folder, "index-classic.html")
+    if not os.path.exists(path): path = os.path.join(base, folder, "index.html")
     b = open(path, encoding="utf-8").read()
     def one(old, new):
         global b

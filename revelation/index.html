@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bellefair&family=Alegreya:ital,wght@0,400;0,500;1,400&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<link href="https://fonts.googleapis.com/css2?family=Bellefair&family=Alegreya:ital,wght@0,400;0,500;0,700;1,400;1,500&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 /* Layout: one narrow column like a scroll — the Hebrew name as the masthead, the player, then the psalms in order. */
 :root {
@@ -153,6 +154,310 @@ body.has-art .player, body.has-art .wrap > section[aria-label="Readings"], body.
   border: 1px solid color-mix(in srgb, var(--line) 80%, transparent); border-radius: 14px; }
 body.has-art .wrap > section[aria-label="Readings"], body.has-art footer { padding: 16px; }
 @media (prefers-reduced-motion: reduce) { .art-bg img { transition: none; } }
+
+/* =================== the Psalter as a book =================== */
+:root { --leather: #1f3729; --leather-d: #0e1a12; --leather-l: #2c4a37; --gild: #b8862f; --gild-l: #f0d58c; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) { --bg: #e9dbb6; --surface: #f1e5c5; --fg: #2b1f12; --muted: #6b583e; --line: #cfb88c; --accent: #84520f; --accent-ink: #fbf3df;
+  --page: #efe2bf; --page-2: #e3d0a3; --rubric: #9b2b1d; --ribbon: #8d1d23; --edge-a: #f1e5c6; --edge-b: #c2a978; --ink-rule: rgba(155,104,30,.6); color-scheme: light; }
+@media (prefers-color-scheme: dark) { html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets):not([data-theme="light"]) { --bg: #2b2115; --surface: #34291b; --fg: #eee1c4; --muted: #bba57e; --line: #57452b; --accent: #e3b65e; --accent-ink: #20160a; --page: #30251a; --page-2: #251c12; --rubric: #e08466; --ribbon: #a3262d; --edge-a: #3d3020; --edge-b: #1c140b; --ink-rule: rgba(227,182,94,.55); color-scheme: dark; } }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets)[data-theme="dark"] { --bg: #2b2115; --surface: #34291b; --fg: #eee1c4; --muted: #bba57e; --line: #57452b; --accent: #e3b65e; --accent-ink: #20160a; --page: #30251a; --page-2: #251c12; --rubric: #e08466; --ribbon: #a3262d; --edge-a: #3d3020; --edge-b: #1c140b; --ink-rule: rgba(227,182,94,.55); color-scheme: dark; }
+
+/* the green leather of the cover, all round the page */
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) body { background: radial-gradient(120% 50% at 50% 0%, rgba(120,170,130,.16), transparent 70%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.33'/%3E%3C/svg%3E"), linear-gradient(var(--leather), var(--leather-d)) fixed;
+  background-color: var(--leather-d); padding-left: max(9px, env(safe-area-inset-left, 0px)); padding-right: max(9px, env(safe-area-inset-right, 0px)); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .art-bg { display: none; }
+
+/* the top bar: a band of leather with a gilt edge */
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .tabs { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.33'/%3E%3C/svg%3E"), linear-gradient(var(--leather-l), var(--leather) 55%, var(--leather-d)); border-bottom: 0;
+  box-shadow: inset 0 -1px 0 #6b4a17, inset 0 -3px 0 var(--gild), inset 0 -4px 0 #4a3210, 0 4px 10px rgba(0,0,0,.45);
+  margin-inline: calc(-1 * max(9px, env(safe-area-inset-left, 0px))); padding-bottom: 11px; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .lib-open, html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .tabs .tab.of-tab { color: var(--gild-l); background: rgba(0,0,0,.2); border: 1px solid color-mix(in srgb, var(--gild) 75%, transparent); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .lib-open svg { fill: var(--gild-l); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .tabs .tab.of-tab svg { fill: var(--gild-l); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .lib-now { background: linear-gradient(180deg, #fff1bf, #e8c05e 30%, #9b6b1e 60%, #f0d27a 85%, #b38330); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(0,0,0,.6)); letter-spacing: .06em; }
+
+/* the page: parchment, a gilt double rule, the gutter's shadow on the left, the stacked page-edges on the right */
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .wrap { position: relative; margin: 14px auto 30px; padding: 40px 26px 44px 30px; gap: 30px; border-radius: 2px 5px 5px 2px;
+  background:
+    linear-gradient(90deg, rgba(50,28,8,.30), rgba(50,28,8,.08) 4%, transparent 9%, transparent 95%, rgba(50,28,8,.12)),
+    radial-gradient(140% 100% at 50% 45%, transparent 55%, rgba(110,70,25,.22)),
+    radial-gradient(closest-side, rgba(150,100,40,.10), transparent) 0 0 / 520px 460px,
+    radial-gradient(closest-side, rgba(150,100,40,.08), transparent) 230px 170px / 610px 540px,
+    radial-gradient(closest-side, rgba(255,240,205,.08), transparent) 90px 300px / 380px 420px,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35  0 0 0 0 .22  0 0 0 0 .08  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23f)' opacity='.16'/%3E%3C/svg%3E"), var(--page);
+  box-shadow: inset 0 0 0 1px rgba(110,75,30,.25),
+    1px 1px 0 var(--edge-a), 2px 1px 0 var(--edge-b), 3px 2px 0 var(--edge-a), 4px 2px 0 var(--edge-b), 5px 3px 0 var(--edge-a), 6px 3px 0 var(--edge-b),
+    7px 4px 0 #1a1007, 0 14px 34px rgba(0,0,0,.6); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .wrap::before { content: ""; position: absolute; inset: 11px 10px 11px 13px; border: 3px double var(--ink-rule); pointer-events: none; border-radius: 1px; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .wrap > * { position: relative; }
+
+/* title page */
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) header, html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) body.has-art header { align-items: center; text-align: center; gap: 2px; text-shadow: none; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) header::before { content: ""; width: 64px; height: 22px; margin-bottom: 6px; background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 20'%3E%3Cg fill='%23b8862f'%3E%3Cpath d='M30 2c3 4 3 8 0 16-3-8-3-12 0-16z'/%3E%3Cpath d='M28 10C22 4 12 4 6 10c6 2 14 3 22 0zM32 10c6-6 16-6 22 0-6 2-14 3-22 0z' opacity='.85'/%3E%3Ccircle cx='3' cy='10' r='1.6'/%3E%3Ccircle cx='57' cy='10' r='1.6'/%3E%3C/g%3E%3C/svg%3E"); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .hebrew { font-size: clamp(66px, 19vw, 98px); line-height: 1.05; padding: 0 6px;
+  background: linear-gradient(180deg, #fff1bf, #e8c05e 30%, #9b6b1e 60%, #f0d27a 85%, #b38330); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(90,55,10,.45)); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) h1 { font-size: 27px; letter-spacing: .2em; text-transform: uppercase; margin-top: 4px; color: var(--fg); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) h1::after { content: ""; display: block; width: 180px; height: 12px; margin: 10px auto 2px; background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 12'%3E%3Cg fill='none' stroke='%23b8862f' stroke-width='1'%3E%3Cpath d='M2 6H74M106 6H178'/%3E%3Cpath d='M10 8.5H70M110 8.5H170' opacity='.55'/%3E%3C/g%3E%3Cg fill='%23b8862f'%3E%3Cpath d='M90 1l5 5-5 5-5-5z'/%3E%3Ccircle cx='79' cy='6' r='1.6'/%3E%3Ccircle cx='101' cy='6' r='1.6'/%3E%3C/g%3E%3C/svg%3E"); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .sub, html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) body.has-art .sub { font-family: var(--body); font-style: italic; font-size: 16px; letter-spacing: .01em; color: var(--muted); }
+.artplate { display: none; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) body.has-art .artplate { display: block; position: relative; width: 100%; aspect-ratio: 4 / 3; margin-top: 18px; padding: 7px; border-radius: 2px;
+  background: linear-gradient(135deg, #f7e6a6, #b5862f 28%, #f2d47c 50%, #8c6220 74%, #e4c26c);
+  box-shadow: 0 4px 10px rgba(50,28,6,.4), inset 0 0 0 1px rgba(80,52,12,.7), inset 0 0 0 3px rgba(255,240,190,.35); }
+.artplate .pin { position: absolute; inset: 7px; overflow: hidden; background: #2a2014; box-shadow: 0 0 0 1px #4a3210; }
+.artplate img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 60%; opacity: 0; transition: opacity 1.2s ease; }
+.artplate img.on { opacity: 1; }
+.artplate .pin::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 18px rgba(0,0,0,.45); pointer-events: none; }
+
+/* the player: a gilt band, a gold medallion */
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .player, html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) body.has-art .player { background: linear-gradient(color-mix(in srgb, var(--page-2) 75%, transparent), color-mix(in srgb, var(--page-2) 25%, transparent));
+  -webkit-backdrop-filter: none; backdrop-filter: none; border: 0; border-radius: 0; padding: 20px 6px 18px;
+  border-top: 3px double var(--ink-rule); border-bottom: 3px double var(--ink-rule); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .now-label { color: var(--rubric); font-weight: 700; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .now-title { font-size: 28px; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .play { width: 68px; height: 68px; color: #2a1a0a;
+  background: radial-gradient(circle at 35% 28%, #fff6cf, #ecc76a 28%, #b88830 60%, #77511a);
+  box-shadow: 0 0 0 2px #6b4a17, 0 0 0 4px #e3c06a, 0 0 0 5px #5a3d12, 0 5px 12px rgba(50,28,5,.45); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .play svg { filter: drop-shadow(0 1px 0 rgba(255,240,190,.6)); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .icon-btn { border: 1.5px solid var(--gild); color: var(--fg); background: radial-gradient(circle, transparent 62%, color-mix(in srgb, var(--gild) 18%, transparent));
+  box-shadow: inset 0 0 0 3px transparent, inset 0 0 0 4px color-mix(in srgb, var(--gild) 35%, transparent); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .mode { border-color: var(--gild); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .mode button[aria-pressed="true"] { background: linear-gradient(var(--leather-l), var(--leather-d)); color: var(--gild-l); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fsbtn, html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .clipbtn { border: 1px solid var(--gild); color: var(--accent); background: color-mix(in srgb, var(--page) 60%, transparent); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .seek input { accent-color: var(--gild); }
+
+/* contents: red numerals, dotted leaders, a silk ribbon on the psalm you're on */
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .wrap > section[aria-label="Psalms"], html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) body.has-art .wrap > section[aria-label="Psalms"],
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .suggest, html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) body.has-art .suggest, html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) footer, html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) body.has-art footer {
+  background: none; -webkit-backdrop-filter: none; backdrop-filter: none; border: 0; border-radius: 0; padding: 0; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .list-head { flex-direction: column; align-items: center; gap: 2px; border-bottom: 0; padding-bottom: 6px; text-transform: none; letter-spacing: .02em; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .list-head > span:first-child { font-family: var(--display); font-size: 30px; letter-spacing: .16em; text-transform: uppercase; color: var(--rubric); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .list-head > span:first-child::before { content: "The "; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) #total { font-family: var(--body); font-style: italic; font-size: 15px; color: var(--muted); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .list-head::after { content: ""; width: 180px; height: 12px; margin-top: 8px; background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 12'%3E%3Cg fill='none' stroke='%23b8862f' stroke-width='1'%3E%3Cpath d='M2 6H74M106 6H178'/%3E%3Cpath d='M10 8.5H70M110 8.5H170' opacity='.55'/%3E%3C/g%3E%3Cg fill='%23b8862f'%3E%3Cpath d='M90 1l5 5-5 5-5-5z'/%3E%3Ccircle cx='79' cy='6' r='1.6'/%3E%3Ccircle cx='101' cy='6' r='1.6'/%3E%3C/g%3E%3C/svg%3E"); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) #list > li { position: relative; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .track { grid-template-columns: 42px 1fr auto; gap: 10px; align-items: start; padding: 13px 2px 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 75%, transparent); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .track:hover { background: color-mix(in srgb, var(--page-2) 55%, transparent); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .num b { color: var(--rubric); font-size: 28px; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .num span { color: var(--accent); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .t-line { display: flex; align-items: baseline; gap: 6px; font-size: 18px; line-height: 1.35; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .t-line::after { content: ""; flex: 1 0 14px; height: 0; border-bottom: 2px dotted color-mix(in srgb, var(--muted) 50%, transparent); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .t-mood { font-family: var(--body); font-style: normal; letter-spacing: .01em; font-size: 15px; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .dur { margin-top: 4px; color: var(--fg); font-family: var(--body); font-size: 16px; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .track.current .num b { color: var(--rubric); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .track.current .t-line { color: var(--accent); font-weight: 500; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .track.current::before { content: ""; position: absolute; left: -27px; top: -10px; width: 13px; height: calc(100% + 18px); z-index: 1;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ribbon) 55%, #000), var(--ribbon) 35%, color-mix(in srgb, var(--ribbon) 72%, #fff) 52%, var(--ribbon) 68%, color-mix(in srgb, var(--ribbon) 55%, #000));
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%); filter: drop-shadow(1px 2px 1px rgba(0,0,0,.35)); }
+
+/* suggestions: written on the page */
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .suggest h2 { color: var(--rubric); text-align: center; letter-spacing: .06em; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .suggest h2::after { content: ""; display: block; width: 180px; height: 12px; margin: 8px auto 0; background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 12'%3E%3Cg fill='none' stroke='%23b8862f' stroke-width='1'%3E%3Cpath d='M2 6H74M106 6H178'/%3E%3Cpath d='M10 8.5H70M110 8.5H170' opacity='.55'/%3E%3C/g%3E%3Cg fill='%23b8862f'%3E%3Cpath d='M90 1l5 5-5 5-5-5z'/%3E%3Ccircle cx='79' cy='6' r='1.6'/%3E%3Ccircle cx='101' cy='6' r='1.6'/%3E%3C/g%3E%3C/svg%3E"); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .s-form, html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) body.has-art .s-form { background: transparent; border: 0; padding: 4px 0 0; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .s-form input, html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .s-form textarea { background: transparent; border: 0; border-bottom: 1.5px solid color-mix(in srgb, var(--muted) 60%, transparent); border-radius: 0; padding: 6px 2px; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .s-form textarea { line-height: 30px; padding-top: 0;
+  background: repeating-linear-gradient(transparent 0 29px, color-mix(in srgb, var(--muted) 38%, transparent) 29px 30px); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .send { background: linear-gradient(var(--leather-l), var(--leather-d)); color: var(--gild-l); border: 1px solid var(--gild); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .send.alt { background: transparent; color: var(--accent); }
+
+/* colophon */
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) footer { align-items: center; text-align: center; font-family: var(--body); font-style: italic; font-size: 14px; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) footer::before { content: ""; width: 60px; height: 20px; margin-bottom: 4px; background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 20'%3E%3Cg fill='%23b8862f'%3E%3Cpath d='M30 2c3 4 3 8 0 16-3-8-3-12 0-16z'/%3E%3Cpath d='M28 10C22 4 12 4 6 10c6 2 14 3 22 0zM32 10c6-6 16-6 22 0-6 2-14 3-22 0z' opacity='.85'/%3E%3Ccircle cx='3' cy='10' r='1.6'/%3E%3Ccircle cx='57' cy='10' r='1.6'/%3E%3C/g%3E%3C/svg%3E"); }
+
+/* the bar at the bottom while playing: leather and gold */
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .mini { --fg: #f2e4c0; --muted: #c8b48c; --accent: #e8c064; --accent-ink: #22170a;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.33'/%3E%3C/svg%3E"), linear-gradient(var(--leather-l), var(--leather) 55%, var(--leather-d)); border: 1px solid var(--gild);
+  box-shadow: inset 0 0 0 3px rgba(0,0,0,.2), inset 0 0 0 4px color-mix(in srgb, var(--gild) 40%, transparent), 0 10px 30px rgba(0,0,0,.45); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .mini-play { background: radial-gradient(circle at 35% 28%, #fff6cf, #ecc76a 28%, #b88830 60%, #77511a); color: #2a1a0a; box-shadow: 0 0 0 2px #5a3d12; }
+
+
+/* ---------- finishing: one button style, equal widths, a centred player, a gilt seek bar ---------- */
+/* every button is a small gilt frame: a gold edge with a fine hairline just inside it */
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fsbtn, html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .clipbtn, html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .mode, html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .send, html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .lib-open, html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .tabs .tab.of-tab {
+  border-radius: 5px; border: 1px solid var(--gild); outline: 1px solid color-mix(in srgb, var(--gild) 38%, transparent); outline-offset: -5px;
+  box-shadow: 0 1px 0 rgba(255,240,200,.08) inset, 0 2px 4px rgba(30,16,4,.18); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .lib-open, html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .tabs .tab.of-tab { outline-offset: -4px; min-height: 42px; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .player, html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) body.has-art .player { background: none; padding: 26px 4px 22px; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .now { flex-direction: column; text-align: center; gap: 14px; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .now-text { align-items: center; gap: 3px; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .now-label { font-family: var(--ui); font-size: 12px; letter-spacing: .2em; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .now-title { font-size: 30px; letter-spacing: .02em; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .now-line { font-size: 18px; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .play { width: 78px; height: 78px; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .play svg { width: 30px; height: 30px; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .seek { gap: 12px; font-size: 14px; letter-spacing: .02em; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .seek input { -webkit-appearance: none; appearance: none; background: transparent; height: 34px; --p: 0%; cursor: pointer; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .seek input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px;
+  background: linear-gradient(90deg, #8c6220, var(--gild) calc(var(--p) - 1px), color-mix(in srgb, var(--fg) 16%, transparent) var(--p));
+  box-shadow: inset 0 1px 1px rgba(0,0,0,.25); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .seek input::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -8px; border-radius: 50%; border: 0;
+  background: radial-gradient(circle at 35% 30%, #fff6cf, #ecc76a 32%, #b88830 65%, #77511a);
+  box-shadow: 0 0 0 1.5px #5a3d12, 0 2px 4px rgba(30,16,4,.45); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .seek input::-moz-range-track { height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--fg) 16%, transparent); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .seek input::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--gild); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .seek input::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff6cf, #ecc76a 32%, #b88830 65%, #77511a); box-shadow: 0 0 0 1.5px #5a3d12; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .controls { flex-direction: column; align-items: stretch; gap: 16px; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .skip { justify-content: center; gap: 14px; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .icon-btn { width: 50px; height: 50px; border: 1px solid var(--gild); outline: 1px solid color-mix(in srgb, var(--gild) 38%, transparent); outline-offset: -5px;
+  background: none; box-shadow: 0 2px 4px rgba(30,16,4,.15); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .icon-btn svg { width: 22px; height: 22px; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .mode { display: flex; width: 100%; padding: 5px; gap: 4px; background: none; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .mode button { flex: 1; min-height: 44px; border-radius: 2px; font-family: var(--ui); font-size: 16px; font-weight: 500; letter-spacing: .03em; color: var(--muted); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .mode button[aria-pressed="true"] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gild) 55%, transparent), 0 1px 3px rgba(0,0,0,.3); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fsbtn, html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .clipbtn { align-self: stretch; width: 100%; justify-content: center; min-height: 54px; padding: 12px 18px;
+  font-size: 17px; font-weight: 500; letter-spacing: .03em; color: var(--accent); background: none; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fsbtn svg, html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .clipbtn svg { width: 19px; height: 19px; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .player .status { text-align: center; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .now-title, html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .now-line, html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .t-line { text-wrap: pretty; }
+/* suggestions: the two buttons side by side, the same width */
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .s-row:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .send { min-height: 54px; padding: 12px 10px; border-radius: 5px; text-align: center; display: grid; place-items: center; font-size: 16px; letter-spacing: .02em; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .send:only-child { grid-column: 1 / -1; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .s-form label { font-family: var(--body); font-size: 16px; font-weight: 500; }
+/* the contents: numbers centred in their column, a little more air between entries */
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .num { align-items: center; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .track { padding: 15px 2px 14px; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .t-mood { margin-top: 2px; }
+
+/* ---------- the full-screen view as an illustrated page: the painting set as a framed plate, the words printed below ---------- */
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs { color: var(--fg); background:
+    linear-gradient(90deg, rgba(50,28,8,.26), transparent 7%, transparent 94%, rgba(50,28,8,.12)),
+    radial-gradient(140% 100% at 50% 45%, transparent 55%, rgba(110,70,25,.24)),
+    radial-gradient(closest-side, rgba(150,100,40,.10), transparent) 0 0 / 520px 460px,
+    radial-gradient(closest-side, rgba(150,100,40,.08), transparent) 230px 170px / 610px 540px,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35  0 0 0 0 .22  0 0 0 0 .08  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23f)' opacity='.16'/%3E%3C/svg%3E"), var(--page); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs::before { content: ""; position: absolute; pointer-events: none; border: 3px double var(--ink-rule);
+  inset: calc(9px + env(safe-area-inset-top)) 9px calc(9px + env(safe-area-inset-bottom)) 9px; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs-top { order: 0; justify-content: center; padding: calc(22px + env(safe-area-inset-top)) 70px 4px; min-height: 64px; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs-x { position: absolute; left: 20px; top: calc(16px + env(safe-area-inset-top)); width: 42px; height: 42px; color: var(--accent);
+  background: none; border: 1px solid var(--gild); outline: 1px solid color-mix(in srgb, var(--gild) 38%, transparent); outline-offset: -5px; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs-x svg { width: 16px; height: 16px; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs-head { align-items: center; text-align: center; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs-label { display: none; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs-title { font-family: var(--display); font-size: 13px; letter-spacing: .16em; white-space: nowrap; text-transform: uppercase; color: var(--muted); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs-title::before { content: "The Psalter  ·  "; white-space: pre; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs-title::after { content: ""; display: block; width: 150px; height: 10px; margin: 7px auto 0; background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 12'%3E%3Cg fill='none' stroke='%23b8862f' stroke-width='1'%3E%3Cpath d='M2 6H74M106 6H178'/%3E%3Cpath d='M10 8.5H70M110 8.5H170' opacity='.55'/%3E%3C/g%3E%3Cg fill='%23b8862f'%3E%3Cpath d='M90 1l5 5-5 5-5-5z'/%3E%3Ccircle cx='79' cy='6' r='1.6'/%3E%3Ccircle cx='101' cy='6' r='1.6'/%3E%3C/g%3E%3C/svg%3E"); }
+/* the plate */
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs-bg { order: 1; position: relative; inset: auto; flex: none; align-self: center; margin-top: 10px;
+  width: min(calc(100% - 48px), calc(42dvh * 4 / 3), 620px); aspect-ratio: 4 / 3; overflow: hidden; border: 7px solid transparent; border-radius: 2px;
+  background: linear-gradient(#2a2014, #2a2014) padding-box, linear-gradient(135deg, #f7e6a6, #b5862f 28%, #f2d47c 50%, #8c6220 74%, #e4c26c) border-box;
+  box-shadow: 0 5px 14px rgba(50,28,6,.4), 0 0 0 1px rgba(80,52,12,.6); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs-bg:not(.art) { display: none; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs-bg.art::after { background: none; box-shadow: inset 0 0 0 1px #4a3210, inset 0 0 20px rgba(0,0,0,.45); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs-cap { order: 2; flex: none; text-align: center; margin-top: 10px; font-family: var(--ui); font-size: 13px; font-weight: 700; letter-spacing: .2em;
+  text-transform: uppercase; color: var(--rubric); min-height: 1.3em; }
+/* the words, printed on the page */
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs-words { order: 3; padding: 8px max(30px, 8vw) 12px; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs-ref { display: none; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs-line { font-family: var(--body); font-size: clamp(25px, 6.6vw, 42px); line-height: 1.34; color: var(--fg); text-shadow: none; max-width: 21ch;
+  filter: blur(1.5px); transition: opacity .6s ease, filter .9s ease; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs-line.on { filter: none; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs-line.vs::first-letter { color: var(--rubric); font-family: var(--display); font-size: 1.25em; }
+/* the controls, in gold */
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs-bottom { order: 4; padding: 0 28px calc(26px + env(safe-area-inset-bottom)); gap: 8px; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs-seek { color: var(--muted); opacity: 1; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs-seek input { -webkit-appearance: none; appearance: none; background: transparent; height: 34px; --p: 0%; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs-seek input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px;
+  background: linear-gradient(90deg, #8c6220, var(--gild) calc(var(--p) - 1px), color-mix(in srgb, var(--fg) 16%, transparent) var(--p)); box-shadow: inset 0 1px 1px rgba(0,0,0,.25); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs-seek input::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -8px; border-radius: 50%; border: 0;
+  background: radial-gradient(circle at 35% 30%, #fff6cf, #ecc76a 32%, #b88830 65%, #77511a); box-shadow: 0 0 0 1.5px #5a3d12, 0 2px 4px rgba(30,16,4,.45); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs-seek input::-moz-range-track { height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--fg) 16%, transparent); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs-seek input::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--gild); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs-seek input::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff6cf, #ecc76a 32%, #b88830 65%, #77511a); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs-ctl { justify-content: center; gap: 12px; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs-ctl button { width: 50px; height: 50px; color: var(--fg); border: 1px solid var(--gild); outline: 1px solid color-mix(in srgb, var(--gild) 38%, transparent); outline-offset: -5px; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs-ctl svg { width: 22px; height: 22px; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs-ctl .jump svg { width: 26px; height: 26px; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs-ctl .fs-play { width: 74px; height: 74px; margin: 0 4px; border: 0; outline: 0; color: #2a1a0a;
+  background: radial-gradient(circle at 35% 28%, #fff6cf, #ecc76a 28%, #b88830 60%, #77511a);
+  box-shadow: 0 0 0 2px #6b4a17, 0 0 0 4px #e3c06a, 0 0 0 5px #5a3d12, 0 5px 12px rgba(50,28,5,.45); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs-ctl .fs-play svg { width: 30px; height: 30px; }
+@media (max-height: 700px) { html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs-bg { width: min(calc(100% - 48px), calc(36dvh * 4 / 3)); } html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs-line { font-size: clamp(22px, 5.8vw, 36px); } }
+@media (prefers-reduced-motion: reduce) { html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs-line { filter: none; transition: opacity .3s; } }
+@media (max-width: 380px) { html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .wrap { padding-left: 26px; padding-right: 20px; } html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .track.current::before { left: -23px; } }
+
+html:root:root:root { --leather: #5e2016; --leather-d: #1d0907; --leather-l: #753f37; --ribbon: #a3262d; }
+
+/* =================== the full-screen view as a page of the book, turning with the scenes =================== */
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs { background: radial-gradient(120% 50% at 50% 0%, rgba(120,170,130,.16), transparent 70%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.33'/%3E%3C/svg%3E"), linear-gradient(var(--leather), var(--leather-d)); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs::before { display: none; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs .fs-head, html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs .fs-bg, html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs .fs-cap, html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs .fs-words { display: none !important; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs-top { order: 0; min-height: 0; justify-content: flex-start; padding: calc(8px + env(safe-area-inset-top)) 14px 8px; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs-x { position: static; width: 40px; height: 40px; color: var(--gild-l); border-color: color-mix(in srgb, var(--gild) 80%, transparent); }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs-bottom { --fg: #f2e4c0; --muted: #c8b48c; color: var(--fg); padding-top: 10px; }
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .fs-bottom .fs-ctl button { color: var(--fg); }
+.bk { order: 2; position: relative; flex: 1 1 auto; min-height: 0; margin: 0 10px 20px 8px; }
+/* the open book: leather boards with a tooled gold line, the facing page curving down into the spine, the page block */
+.bk-boards { position: absolute; inset: 0; border-radius: 4px 10px 10px 4px;
+  background: radial-gradient(120% 70% at 30% 20%, rgba(255,255,255,.08), transparent 60%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.33'/%3E%3C/svg%3E"), linear-gradient(165deg, var(--leather-l), var(--leather) 45%, var(--leather-d));
+  box-shadow: 0 18px 36px rgba(0,0,0,.6), 0 2px 4px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.1), inset 0 0 0 1px rgba(0,0,0,.45); }
+.bk-boards::after { content: ""; position: absolute; inset: 4px; border-radius: 3px 8px 8px 3px; border: 1px solid color-mix(in srgb, var(--gild) 75%, transparent);
+  box-shadow: inset 0 0 0 2px rgba(0,0,0,.25), inset 0 0 0 3px color-mix(in srgb, var(--gild) 35%, transparent); }
+.bk-left { position: absolute; top: 10px; bottom: 12px; left: 9px; width: 25px; border-radius: 3px 0 0 3px;
+  background: linear-gradient(90deg, rgba(255,250,235,.10), rgba(60,34,10,.12) 45%, rgba(40,20,5,.55) 92%, rgba(20,10,2,.75)), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35  0 0 0 0 .22  0 0 0 0 .08  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23f)' opacity='.16'/%3E%3C/svg%3E"), var(--page-2);
+  box-shadow: -1px 1px 0 var(--edge-a), -2px 1px 0 var(--edge-b), -3px 2px 0 var(--edge-a), -4px 2px 0 var(--edge-b), -5px 3px 0 #1a1007; }
+.bk-ribbon { position: absolute; left: 50px; bottom: -14px; width: 12px; height: 34px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ribbon) 55%, #000), var(--ribbon) 35%, color-mix(in srgb, var(--ribbon) 72%, #fff) 52%, var(--ribbon) 68%, color-mix(in srgb, var(--ribbon) 55%, #000));
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%); filter: drop-shadow(1px 2px 1px rgba(0,0,0,.4)); }
+/* the page is always paper: in dark mode, the same parchment a little warmer and dimmer, as if read by lamplight */
+@media (prefers-color-scheme: dark) { html:not([data-theme="light"]) .bk { --page: #c7b287; --page-2: #b9a377; --fg: #221609; --muted: #54422a; --rubric: #852516; --gild: #8a611c; --ink-rule: rgba(105,68,20,.6); --edge-a: #cfbb91; --edge-b: #93794a; color-scheme: light; } }
+html[data-theme="dark"] .bk { --page: #c7b287; --page-2: #b9a377; --fg: #221609; --muted: #54422a; --rubric: #852516; --gild: #8a611c; --ink-rule: rgba(105,68,20,.6); --edge-a: #cfbb91; --edge-b: #93794a; color-scheme: light; }
+.bk-stack { position: absolute; top: 8px; right: 11px; bottom: 12px; left: 34px; border-radius: 0 4px 4px 0;
+  box-shadow: 1px 1px 0 var(--edge-a), 2px 1px 0 var(--edge-b), 3px 2px 0 var(--edge-a), 4px 2px 0 var(--edge-b), 5px 3px 0 var(--edge-a), 6px 3px 0 var(--edge-b),
+    7px 4px 0 #1a1007, -2px 0 6px rgba(0,0,0,.35); }
+.bk-pages { position: absolute; inset: 0; }
+.bk-pg { z-index: 1; }
+.bk-pg.top { z-index: 3; }
+.bk-flap { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 5; transform-origin: 0 0; pointer-events: none; filter: brightness(.95); }
+.bk-flap .ghost { position: absolute; inset: 0; opacity: .12; }
+.bk-cast { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; }
+.bk-cast.on-top { z-index: 4; }
+.bk-flap .bk-cast { z-index: 1; overflow: visible; }
+.bk-bar { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
+.bk-stack { contain: layout paint style; }
+/* the humming bars on the playing row moved by height, which re-lays out the whole page every frame; scale them instead,
+   and rest them while the book is open over them */
+.track.current.playing .hum i { height: 13px; transform-origin: 50% 100%; animation-name: humS; will-change: transform; }
+@keyframes humS { 0%,100% { transform: scaleY(.31) } 50% { transform: scaleY(1) } }
+html:has(.fs.on) .track.current.playing .hum i { animation-play-state: paused; }
+.bk-clip { position: absolute; left: 0; top: 0; overflow: hidden; transform-origin: 0 0; pointer-events: none; will-change: transform; }
+.bk-clip.front { z-index: 3; }
+.bk-clip.flap { z-index: 5; }
+.bk-clip > .bk-face, .bk-bar { will-change: transform; }
+.bk-clip .bk-cast.on-top { position: absolute; }
+.bk-face { position: absolute; inset: 0; overflow: hidden; border-radius: 0 4px 4px 0;
+  background: linear-gradient(90deg, rgba(50,28,8,.32), rgba(50,28,8,.09) 4%, transparent 10%, transparent 95%, rgba(50,28,8,.12)), radial-gradient(circle at 61px 143px, rgba(150,95,30,.18) 0 2.5px, rgba(150,95,30,.06) 4.5px, transparent 6px) 0 0 / 370px 530px, radial-gradient(circle at 203px 37px, rgba(140,90,30,.15) 0 1.5px, transparent 3.5px) 0 0 / 430px 610px, radial-gradient(ellipse 8px 6px at 29px 388px, rgba(150,95,30,.11), transparent) 0 0 / 310px 470px, radial-gradient(140% 100% at 50% 45%, transparent 48%, rgba(110,68,22,.30)), radial-gradient(closest-side, rgba(150,100,40,.13), transparent) 0 0 / 430px 380px, radial-gradient(closest-side, rgba(150,100,40,.10), transparent) 190px 140px / 520px 470px, radial-gradient(closest-side, rgba(255,246,222,.12), transparent) 80px 260px / 330px 360px, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='330' height='330'%3E%3Cfilter id='k'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='1' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3  0 0 0 0 .2  0 0 0 0 .1  0 0 0 8 -6.1'/%3E%3C/filter%3E%3Crect width='330' height='330' filter='url(%23k)' opacity='.35'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.016' numOctaves='4' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45  0 0 0 0 .32  0 0 0 0 .16  0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Crect width='420' height='420' filter='url(%23f)' opacity='.3'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='t' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch' result='n'/%3E%3CfeDiffuseLighting in='n' lighting-color='%23fff' surfaceScale='.9' result='l'%3E%3CfeDistantLight azimuth='135' elevation='58'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='.4' intercept='.64'/%3E%3CfeFuncG type='linear' slope='.4' intercept='.64'/%3E%3CfeFuncB type='linear' slope='.4' intercept='.64'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23t)'/%3E%3C/svg%3E"), var(--page);
+  background-blend-mode: normal, normal, normal, normal, normal, normal, normal, normal, normal, normal, multiply, normal; }
+.bk-back { transform: rotateY(180deg);
+  background: linear-gradient(270deg, rgba(50,28,8,.32), rgba(50,28,8,.09) 4%, transparent 10%), radial-gradient(circle at 61px 143px, rgba(150,95,30,.18) 0 2.5px, rgba(150,95,30,.06) 4.5px, transparent 6px) 0 0 / 370px 530px, radial-gradient(circle at 203px 37px, rgba(140,90,30,.15) 0 1.5px, transparent 3.5px) 0 0 / 430px 610px, radial-gradient(ellipse 8px 6px at 29px 388px, rgba(150,95,30,.11), transparent) 0 0 / 310px 470px, radial-gradient(140% 100% at 50% 45%, transparent 48%, rgba(110,68,22,.30)), radial-gradient(closest-side, rgba(150,100,40,.13), transparent) 0 0 / 430px 380px, radial-gradient(closest-side, rgba(150,100,40,.10), transparent) 190px 140px / 520px 470px, radial-gradient(closest-side, rgba(255,246,222,.12), transparent) 80px 260px / 330px 360px, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='330' height='330'%3E%3Cfilter id='k'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='1' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3  0 0 0 0 .2  0 0 0 0 .1  0 0 0 8 -6.1'/%3E%3C/filter%3E%3Crect width='330' height='330' filter='url(%23k)' opacity='.35'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.016' numOctaves='4' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45  0 0 0 0 .32  0 0 0 0 .16  0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Crect width='420' height='420' filter='url(%23f)' opacity='.3'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='t' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch' result='n'/%3E%3CfeDiffuseLighting in='n' lighting-color='%23fff' surfaceScale='.9' result='l'%3E%3CfeDistantLight azimuth='135' elevation='58'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='.4' intercept='.64'/%3E%3CfeFuncG type='linear' slope='.4' intercept='.64'/%3E%3CfeFuncB type='linear' slope='.4' intercept='.64'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23t)'/%3E%3C/svg%3E"), var(--page);
+  background-blend-mode: normal, normal, normal, normal, normal, normal, normal, normal, normal, normal, multiply, normal; filter: brightness(.93); }
+.bk-in { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 14px 18px 10px 24px; color: var(--fg); }
+.bk-rh { flex: none; display: flex; justify-content: space-between; gap: 12px; white-space: nowrap; font: 400 11px/1 var(--display); letter-spacing: .2em; text-transform: uppercase; color: var(--muted);
+  padding: 2px 2px 7px; border-bottom: 1px solid var(--ink-rule); }
+.bk-rh span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.bk-hd { flex: none; text-align: center; margin: 12px 0 2px; }
+.bk-hd .he { display: block; font: 400 22px/1 Alegreya, Georgia, serif; color: var(--gild); }
+.bk-hd .kick { display: block; font: 700 11px/1.3 var(--ui); letter-spacing: .14em; text-transform: uppercase; color: var(--rubric); padding: 0 10px; }
+.bk-hd .ti { display: block; margin-top: 4px; font: 400 24px/1.1 var(--display); letter-spacing: .16em; text-transform: uppercase; color: var(--fg); }
+.bk-hd .sup { display: block; margin-top: 4px; font: italic 15px/1.35 var(--body); color: var(--muted); transition: color .6s; }
+.bk-hd .sup.now { color: var(--fg); }
+.bk-pl { flex: none; margin: 12px 4px 0; }
+.bk-pl .im { display: block; width: 100%; aspect-ratio: 4 / 3; background: #2a2014 center 60% / cover no-repeat; border: 1px solid #2b1f12; outline: 1px solid var(--ink-rule); outline-offset: 3px; }
+.bk-pl .cap { display: block; margin-top: 8px; text-align: center; font: italic 13.5px/1.3 var(--body); color: var(--muted); }
+.bk-tx { flex: 1 1 auto; min-height: 0; overflow: hidden; margin-top: 12px; font: 400 clamp(16.5px, 4.5vw, 22px)/1.5 Alegreya, Georgia, serif; text-align: justify;
+  -webkit-hyphens: auto; hyphens: auto; color: color-mix(in srgb, var(--fg) 52%, transparent); }
+.bk-tx .bk-v { display: inline; text-align: inherit; transition: color .6s ease; }
+.bk-tx .bk-v.now { color: var(--fg); }
+.bk-tx .bk-n { display: inline; font: 700 .58em/1 var(--ui); color: var(--rubric); margin: 0 .22em 0 .1em; vertical-align: .55em; }
+.bk-tx .bk-dc { float: left; font: 400 3.05em/.82 var(--display); color: var(--rubric); margin: .06em .1em 0 0; }
+.bk-fo { flex: none; text-align: center; font: 400 13px/1 var(--display); letter-spacing: .1em; color: var(--muted); padding-top: 6px; }
+.bk-measure { visibility: hidden; pointer-events: none; }
+@media (max-height: 700px) { .bk-pl { margin-top: 8px; } .bk-pl .im { aspect-ratio: 16 / 9; } .bk-hd { margin-top: 6px; } .bk-hd .ti { font-size: 20px; } }
+
+html:not(.rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets) .hebrew { font-size: clamp(40px, 12.5vw, 80px); }
 </style>
 
 <div class="art-bg" aria-hidden="true"><img alt=""><img alt=""></div>
@@ -162,6 +467,7 @@ body.has-art .wrap > section[aria-label="Readings"], body.has-art footer { paddi
     <div class="hebrew" lang="grc">Ἀποκάλυψις</div>
     <h1>Revelation</h1>
     <div class="sub">John of Patmos, the voices of the earth, sound and orchestra</div>
+    <figure class="artplate" id="plate" aria-hidden="true"><span class="pin"><img alt=""><img alt=""></span></figure>
   </header>
 
   <section class="player" aria-label="Player">
@@ -561,3 +867,243 @@ paint();
 </script>
 
 <script src="../miniplayer.js"></script>
+<script>
+/* The seek bar's gilt fill: the page moves the bar itself, so follow its value. */
+(() => {
+  const sk = document.getElementById("seek"); if (!sk) return;
+  const upd = () => sk.style.setProperty("--p", (+sk.value || 0) + "%");
+  sk.addEventListener("input", upd); setInterval(upd, 250); upd();
+})();
+
+
+/* The Psalter's painting, set as a framed plate on its title page: it follows the page's own painting (and its scenes). */
+(() => {
+  const bg = document.querySelector(".art-bg"), plate = document.getElementById("plate");
+  if (!bg || !plate) return;
+  const src = [...bg.querySelectorAll("img")], dst = [...plate.querySelectorAll("img")];
+  const sync = () => src.forEach((im, i) => {
+    const u = im.getAttribute("src"); if (u && dst[i].getAttribute("src") !== u) dst[i].setAttribute("src", u);
+    dst[i].className = im.className;
+  });
+  new MutationObserver(sync).observe(bg, { subtree: true, attributes: true, attributeFilter: ["src", "class"] });
+  sync();
+})();
+</script>
+
+<script>
+/* The full-screen view as a page of the book. The reading is laid out as pages: each scene's painting is printed at
+   the head of the page where that scene begins, with the verses set below it as a paragraph; the verse being read is in
+   full ink, the rest a little lighter. When the reading reaches the next page (a new scene, or the text runs on) the
+   page turns; seeking back turns it back. The view's controls and opening/closing are miniplayer.js's own. */
+(() => {
+  const start = () => {
+    const fs = document.querySelector(".fs"); if (!fs || typeof TRACKS === "undefined") return setTimeout(start, 300);
+    const bottom = fs.querySelector(".fs-bottom");
+    const bk = document.createElement("div"); bk.className = "bk"; bk.setAttribute("aria-live", "off");
+    bk.innerHTML = '<div class="bk-boards"></div><div class="bk-ribbon"></div><div class="bk-left"></div>' +
+      '<div class="bk-stack"><div class="bk-face bk-measure"><div class="bk-in"></div></div><div class="bk-pages"></div></div>';
+    fs.insertBefore(bk, bottom);
+    const stack = bk.querySelector(".bk-pages"), box = bk.querySelector(".bk-stack"), measure = bk.querySelector(".bk-measure .bk-in");
+    const BOOKNAME = "Revelation", DIR = "revelation";
+    const vKey = typeof verseKey === "function" ? verseKey : (v => { const m = String(v).match(/^(?:(\d+):)?(\d+)/); return m ? (+(m[1] || 0)) * 1000 + +m[2] : -1; });
+    const SCN = typeof SCENES !== "undefined" ? SCENES : {}, ARTS = typeof ART !== "undefined" ? ART : {};
+    let CL = null; fetch((DIR ? "../" : "") + "clip/clips.json").then(r => r.ok ? r.json() : null).then(d => { CL = d; }).catch(() => {});
+    const esc = x => String(x).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    let book = null, shown = -1, size = "";
+    // ---- laying the reading out as pages ----
+    function verses(t) {
+      const e = CL && CL[(DIR ? DIR + "/" : "") + t.file], segs = e && e.segs;
+      const vs = [], sup = [];
+      if (segs) for (const [a, b, lab, text] of segs) {
+        if (lab === "title") { if (!/^psalm\s+[\w-]+\.?$/i.test(text.trim())) sup.push({ text, start: a }); continue; }
+        const last = vs[vs.length - 1];
+        vs.push({ label: lab, key: vKey(lab), text, start: a, end: b, first: !last || last.label !== lab });
+      }
+      return { vs, sup, ok: !!segs, lines: !!e && e.unit === "line" };
+    }
+    function pageHTML(t, pg, idx) {
+      let h = `<div class="bk-rh"><span>${esc(BOOKNAME)}</span><span>${esc(t.title)}</span></div>`;
+      const kick = DIR ? `<span class="kick">${esc(t.mood || "")}</span>` : `<span class="he" lang="he" dir="rtl">${esc(t.he || "")}</span>`;
+      if (pg.head) h += `<div class="bk-hd">${kick}<span class="ti">${esc(t.title)}</span>` +
+        (pg.sup ? `<span class="sup">${esc(pg.sup)}</span>` : "") + `</div>`;
+      if (pg.pic) h += `<figure class="bk-pl"><span class="im" style="background-image:url('${pg.pic}')"></span>${pg.cap ? `<figcaption class="cap">${esc(pg.cap)}</figcaption>` : ""}</figure>`;
+      h += `<div class="bk-tx">` + (pg.verses.length ? pg.verses.map((v, i) => {
+        let tx = esc(v.text);
+        const dc = pg.head && i === 0 && v.first;
+        if (dc && /^[A-Za-z]/.test(v.text)) tx = `<span class="bk-dc">${esc(v.text[0])}</span>` + esc(v.text.slice(1));
+        return `<span class="bk-v" data-v="${esc(v.label)}">${dc || !v.first || book_lines ? "" : `<span class="bk-n">${esc(v.label.replace(/^\d+:/, ""))}</span>`}${tx} </span>`;
+      }).join("") : (pg.line ? `<span class="bk-v now">${esc(pg.line)}</span>` : "")) + `</div><div class="bk-fo">${idx + 1}</div>`;
+      return h;
+    }
+    function fits() { const tx = measure.querySelector(".bk-tx"); return !tx || tx.scrollHeight <= tx.clientHeight + 1; }
+    let book_lines = false;
+    function layout(t) {
+      const { vs, sup, ok, lines } = verses(t); book_lines = lines;
+      const seq = (SCN[t.n] || [["1", ARTS[t.n] || null]]).map(([from, img]) => ({ key: vKey(from), img }));
+      const chunks = seq.map(c => ({ img: c.img, vs: [] }));
+      for (const v of vs) { let ci = 0; seq.forEach((c, i) => { if (c.key <= v.key) ci = i; }); chunks[ci].vs.push(v); }
+      const pages = [];
+      chunks.forEach((c, ci) => {
+        if (ci > 0 && !c.vs.length) return;
+        const a = c.vs[0], b = c.vs[c.vs.length - 1];
+        let pg = { head: ci === 0, sup: ci === 0 ? sup.map(x => x.text).join(" ") : "", pic: c.img,
+                   cap: a && !lines ? (DIR ? `${BOOKNAME} ` + (/:/.test(a.label) ? "" : `${t.n}:`) : `${t.title}:`) + `${a.label}${b && b.label !== a.label ? "–" + b.label.replace(/^\d+:/, "") : ""}` : "", verses: [], line: ok ? "" : t.line };
+        const render = () => { measure.innerHTML = pageHTML(t, pg, pages.length); };
+        const flush = () => { pages.push(pg); pg = { head: false, pic: null, verses: [] }; };
+        for (const piece of c.vs) {
+          pg.verses.push(piece); render(); if (fits()) continue;
+          pg.verses.pop();
+          if (pg.verses.length || pg.pic || pg.head) flush();          // carry on at the top of the next page
+          pg.verses.push(piece); render(); if (fits()) continue;
+          pg.verses.pop();                                             // longer than a whole page: break it between words
+          const words = piece.text.split(/\s+/), dur = Math.max(.1, (piece.end || piece.start + 1) - piece.start);
+          let w = 0, first = piece.first;
+          while (w < words.length) {
+            const part = Object.assign({}, piece, { first, text: words[w], start: piece.start + dur * w / words.length });
+            pg.verses.push(part); w++;
+            while (w < words.length) { const prev = part.text; part.text = prev + " " + words[w]; render(); if (!fits()) { part.text = prev; break; } w++; }
+            if (w < words.length) { flush(); first = false; }
+          }
+        }
+        pages.push(pg);
+      });
+      if (!pages.length) pages.push({ head: true, pic: ARTS[t.n] || null, verses: [], line: t.line });
+      pages.forEach(pg => { if (pg.pic) { const im = new Image(); im.src = pg.pic; } });
+      return { file: t.file, t, pages, sup, ok };
+    }
+    // ---- which page the reading is on, and which verse is being read ----
+    function where() {
+      const now = position();
+      let lab = null, pi = 0;
+      book.pages.forEach((pg, i) => pg.verses.forEach(v => { if (v.start <= now + 0.12) { lab = v.label; pi = i; } }));
+      return { pi, lab, inSup: lab === null && book.sup.some(s => s.start <= now + 0.12) };
+    }
+    // ---- a printed page ----
+    function makePage(i) {
+      const el = document.createElement("div"); el.className = "bk-face bk-pg";
+      el.innerHTML = `<div class="bk-in">${pageHTML(book.t, book.pages[i], i)}</div>`;
+      return el;
+    }
+    // ---- turning a page: the corner lifts and the page folds over along a crease that sweeps across it. The part past
+    //      the crease is drawn as the back of the sheet, mirrored across the crease (with the print faintly showing
+    //      through), and the fold casts a shadow on the page being uncovered. All flat 2D, so it holds up in Safari. ----
+    let turn = null;
+    const poly = pts => pts.length ? "polygon(" + pts.map(p => p[0].toFixed(1) + "px " + p[1].toFixed(1) + "px").join(",") + ")" : "polygon(0 0, 0 0, 0 0)";
+    function half(W, H, M, n, sign) {   // the part of the page where sign * (X - M)·n <= 0
+      const pts = [[0, 0], [W, 0], [W, H], [0, H]], f = q => sign * ((q[0] - M[0]) * n[0] + (q[1] - M[1]) * n[1]), out = [];
+      for (let k = 0; k < 4; k++) {
+        const a = pts[k], b = pts[(k + 1) % 4], fa = f(a), fb = f(b);
+        if (fa <= 0) out.push(a);
+        if ((fa < 0 && fb > 0) || (fa > 0 && fb < 0)) { const u = fa / (fa - fb); out.push([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]); }
+      }
+      return out;
+    }
+    function bar(el, M, n, L, h, side) {   // a strip lying along the crease, on the + side of it (side 1) or the - side (side -1)
+      const phi = Math.atan2(-n[0], n[1]);
+      el.style.width = L + "px"; el.style.height = h + "px";
+      el.style.transform = `translate(${M[0]}px, ${M[1]}px) rotate(${phi}rad) translate(${-L / 2}px, ${side > 0 ? 0 : -h}px)`;
+    }
+    // Each frame only moves things (translate/rotate/reflect), never re-cuts or repaints them: the pages are painted
+    // once, and the phone's graphics chip slides them. The page's visible part sits in a huge box whose edge lies on
+    // the crease; turning just rotates and slides that box, and moves the page inside it the opposite way.
+    function edgeBox(box, inner, M, n, S, reflect) {
+      const phi = Math.atan2(n[1], n[0]);
+      box.style.transform = `translate(${M[0]}px, ${M[1]}px) rotate(${phi}rad) translate(${-S}px, ${-S / 2}px)`;   // its right edge is the crease
+      const k = M[0] * n[0] + M[1] * n[1];
+      inner.style.transform = `translate(${S}px, ${S / 2}px) rotate(${-phi}rad) translate(${-M[0]}px, ${-M[1]}px)` +
+        (reflect ? ` matrix(${1 - 2 * n[0] * n[0]}, ${-2 * n[0] * n[1]}, ${-2 * n[0] * n[1]}, ${1 - 2 * n[1] * n[1]}, ${2 * k * n[0]}, ${2 * k * n[1]})` : "");
+    }
+    function setTurn(T, t) {
+      const W = T.W, H = T.H, S = T.S;
+      const C = [W, H], P = [W - 2 * W * Math.max(t, 0.0005), H - 0.26 * H * Math.sin(Math.PI * t)];
+      let n = [C[0] - P[0], C[1] - P[1]]; const len = Math.hypot(n[0], n[1]) || 1; n = [n[0] / len, n[1] / len];
+      const M = [(C[0] + P[0]) / 2, (C[1] + P[1]) / 2];
+      edgeBox(T.frontBox, T.front, M, n, S, false);
+      edgeBox(T.flapBox, T.flap, M, n, S, true);
+      const L = 3 * (W + H), s = Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.15)), 1.6);
+      bar(T.castBar, M, n, L, 70, 1);  T.castBar.style.opacity = s;          // on the page being uncovered
+      bar(T.cast2Bar, M, n, L, 26, -1); T.cast2Bar.style.opacity = s * .8;  // on the page itself, under the lifted part
+      bar(T.flapBar, M, n, L, Math.max(40, W * .35), 1);                     // the curve of the sheet near the fold
+    }
+    function startTurn(front, under, forward, done) {
+      const W = box.clientWidth, H = box.clientHeight, S = 2.5 * (W + H);
+      const sized = el => { el.style.inset = "auto"; el.style.left = el.style.top = "0px"; el.style.width = W + "px"; el.style.height = H + "px"; el.style.transformOrigin = "0 0"; };
+      const clipBox = cls => { const b = document.createElement("div"); b.className = "bk-clip " + cls; b.style.width = b.style.height = S + "px"; return b; };
+      // the page being turned, in its box
+      const frontBox = clipBox("front"); stack.appendChild(frontBox); frontBox.appendChild(front); sized(front);
+      // the back of the sheet: the page mirrored across the crease, print faintly showing through
+      const flap = document.createElement("div"); flap.className = "bk-face bk-flap"; sized(flap);
+      const ghost = front.querySelector(".bk-in").cloneNode(true); ghost.classList.add("ghost"); flap.appendChild(ghost);
+      const mk = (cls, grad) => { const c = document.createElement("div"); c.className = "bk-cast " + cls; const b = document.createElement("div"); b.className = "bk-bar"; b.style.background = grad; c.appendChild(b); return [c, b]; };
+      const [cast, castBar] = mk("", "linear-gradient(rgba(20,10,2,.30), rgba(20,10,2,.10) 30%, transparent)");
+      const [cast2, cast2Bar] = mk("on-top", "linear-gradient(transparent, rgba(20,10,2,.22))");
+      const [flapShade, flapBar] = mk("", "linear-gradient(rgba(30,16,4,.30), rgba(255,250,235,.10) 35%, rgba(30,16,4,.10) 80%, transparent)");
+      flap.appendChild(flapShade);
+      const flapBox = clipBox("flap"); flapBox.appendChild(flap);
+      stack.insertBefore(cast, frontBox); frontBox.appendChild(cast2); sized(cast2); stack.appendChild(flapBox);
+      const T = { W, H, S, front, under, flap, frontBox, flapBox, cast, cast2, castBar, cast2Bar, flapBar, raf: 0, done: null };
+      const ms = 1050; let t0 = 0; const ease = u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+      T.done = () => {
+        cancelAnimationFrame(T.raf);
+        front.style.cssText = ""; stack.insertBefore(front, frontBox);     // the page goes back to an ordinary page
+        [frontBox, flapBox, cast].forEach(e => e.remove()); done(); turn = null;
+      };
+      const frame = now => { const u = Math.min(1, (now - t0) / ms), e = ease(u); setTurn(T, forward ? e : 1 - e); if (u < 1) T.raf = requestAnimationFrame(frame); else T.done(); };
+      setTurn(T, forward ? 0 : 1); turn = T;
+      T.raf = requestAnimationFrame(() => { T.raf = requestAnimationFrame(now => { t0 = now; frame(now); }); });
+    }
+    let leaf = null;
+    let ready = null;   // the next page, built ahead of time and lying under the current one
+    const decoded = {};
+    function prepare(i) {
+      if (!book || i >= book.pages.length || (ready && ready.i === i && ready.book === book)) return;
+      if (ready) ready.el.remove();
+      const pic = book.pages[i].pic;
+      if (pic && !decoded[pic]) { const im = new Image(); im.src = pic; decoded[pic] = im.decode ? im.decode().catch(() => {}) : 1; }
+      const el = makePage(i); stack.insertBefore(el, stack.firstChild); ready = { i, el, book };
+    }
+    function showPage(i, animate) {
+      if (turn) turn.done();
+      let nu;
+      if (ready && ready.i === i && ready.book === book) { nu = ready.el; ready = null; } else nu = makePage(i);
+      if (ready) { ready.el.remove(); ready = null; }
+      const old = leaf, forward = i > shown;
+      if (!old || !animate || reduce()) { stack.innerHTML = ""; stack.appendChild(nu); leaf = nu; shown = i; clearTimeout(showPage.tm); showPage.tm = setTimeout(() => prepare(i + 1), 600); return; }
+      if (forward) { stack.insertBefore(nu, old); startTurn(old, nu, true, () => old.remove()); }      // the current page curls over, uncovering the next
+      else { stack.appendChild(nu); startTurn(nu, old, false, () => old.remove()); }                  // going back: the earlier page curls back over
+      leaf = nu; shown = i;
+      clearTimeout(showPage.tm); showPage.tm = setTimeout(() => { if (!turn) prepare(shown + 1); else showPage.tm = setTimeout(() => prepare(shown + 1), 1200); }, 1300);
+    }
+    function mark(w) {
+      if (!leaf) return;
+      leaf.querySelectorAll(".bk-tx .bk-v").forEach(v => v.classList.toggle("now", v.dataset.v === w.lab));
+      const sp = leaf.querySelector(".bk-hd .sup"); if (sp) sp.classList.toggle("now", w.inSup);
+    }
+    function tick() {
+      if (!fs.classList.contains("on") || document.documentElement.matches(".rev,.judges,.mighty,.prayers,.matthew,.proverbs,.prophets")) return;
+      const t = TRACKS[cur()]; if (!t) return;
+      const sz = bk.clientWidth + "x" + bk.clientHeight;
+      if (!book || book.file !== t.file || sz !== size || (!book.ok && CL)) {
+        if (!bk.clientHeight) return;
+        const fresh = !book || book.file !== t.file;
+        size = sz; book = layout(t); shown = -1; leaf = null; ready = null; stack.innerHTML = "";
+        showPage(where().pi, false); if (fresh) bk.dataset.file = t.file;
+      }
+      const w = where();
+      if (w.pi !== shown) showPage(w.pi, true);
+      mark(w);
+    }
+    if (document.fonts) { document.fonts.addEventListener("loadingdone", () => { size = ""; }); document.fonts.ready.then(() => { size = ""; }); }
+    window.__bkAudit = () => {   // lays out every reading here and reports any page whose text runs off it
+      const bad = [];
+      for (const t of TRACKS) { const b = layout(t); b.pages.forEach((pg, i) => { measure.innerHTML = pageHTML(t, pg, i); if (!fits()) bad.push(t.title + " p" + (i + 1)); }); }
+      return { tracks: TRACKS.length, bad };
+    };
+    setInterval(tick, 150);
+    new MutationObserver(() => setTimeout(tick, 0)).observe(fs, { attributes: true, attributeFilter: ["class"] });
+  };
+  start();
+})();
+</script>
