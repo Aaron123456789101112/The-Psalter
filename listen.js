@@ -271,7 +271,7 @@ li:has(> .q-add) > .track { flex: 1; min-width: 0; }
     const el = getEl();
     if (!el || !el.currentSrc) {
       let webaudio = false; try { webaudio = (0, eval)('engine') === 'webaudio'; } catch (e) {}
-      note(webaudio ? 'Repeat works in Safari or the home-screen app.' : 'Start a reading first, then tap Repeat.'); return;
+      note(webaudio ? 'Repeat works in your web browser or the home-screen app.' : 'Start a reading first, then tap Repeat.'); return;
     }
     dlgEl = el; await clips();
     dlgSpans = spansOf(el.currentSrc);
@@ -855,12 +855,9 @@ html.q-on .mini { bottom: calc(var(--qbar-h, 0px) + 8px) !important; }
     readSaved().then(paintSheetState);
     renderCols();
   }
-  // ------------------------------------------------------------------ the notebook: its own page, a ruled notebook
-  // (Aaron, 28 Nov: "a separate page, that's themed as a notebook, for notes and highlights")
-  if (!document.querySelector('link[data-nbk-font]')) {
-    const lf = document.createElement('link'); lf.rel = 'stylesheet'; lf.dataset.nbkFont = '1';
-    lf.href = 'https://fonts.googleapis.com/css2?family=Caveat:wght@400;600&display=swap'; document.head.appendChild(lf);
-  }
+  // ------------------------------------------------------------------ the notebook: its own page
+  // (Aaron, 28 Nov: "a separate page, themed as a notebook"; then "classy, like the rest of the app": a leather journal
+  // lying open on a dark writing desk, cream ruled paper with a gilt margin, notes in italic ink, a wax seal per entry)
   const nbBtn = document.createElement('button');
   nbBtn.className = 'tab of-tab q-tab'; nbBtn.id = 'nb-open'; nbBtn.type = 'button'; nbBtn.setAttribute('aria-haspopup', 'dialog'); nbBtn.setAttribute('aria-label', 'Notebook');
   nbBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h11a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H6z"/><path d="M6 3.5v17M9.5 8h6M9.5 11.5h6"/></svg><span class="q-label">Notebook</span>';
@@ -869,54 +866,74 @@ html.q-on .mini { bottom: calc(var(--qbar-h, 0px) + 8px) !important; }
   const nbcss = document.createElement('style');
   nbcss.textContent = `
 .nbk { position: fixed; inset: 0; z-index: 32; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
-  background: radial-gradient(120% 80% at 50% 0%, #5b3d22, #2e1d10 70%); padding: calc(14px + env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
+  padding: calc(64px + env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  background:   /* a walnut writing desk */
+    radial-gradient(130% 70% at 50% 30%, transparent 40%, rgba(0,0,0,.55)),
+    repeating-linear-gradient(92deg, rgba(255,220,170,.035) 0 2px, transparent 2px 9px, rgba(0,0,0,.05) 9px 11px, transparent 11px 23px),
+    repeating-linear-gradient(88deg, rgba(0,0,0,.08) 0 1px, transparent 1px 37px),
+    linear-gradient(180deg, #3b2416, #2a180d 60%, #1f1209); }
 .nbk[hidden] { display: none !important; }
-.nbk-book { position: relative; max-width: 640px; margin: 0 auto; border-radius: 6px 12px 12px 6px; background: #1f3b5a;
-  box-shadow: 0 18px 40px rgba(0,0,0,.55), inset 0 0 0 2px rgba(255,255,255,.05); padding: 10px 10px 10px 26px; }
-.nbk-book::before { content: ""; position: absolute; left: 6px; top: 18px; bottom: 18px; width: 14px;   /* the spiral */
-  background: radial-gradient(circle at 7px 7px, #d9d4c7 0 3.5px, #8c877c 4px, transparent 5px) 0 0 / 14px 26px repeat-y; }
-.nbk-paper { position: relative; min-height: calc(100dvh - 60px); border-radius: 2px 8px 8px 2px; color: #1d2a44;
-  background: linear-gradient(90deg, transparent 46px, #d8737a 46px, #d8737a 47.5px, transparent 47.5px),
-    repeating-linear-gradient(180deg, transparent 0 31px, #a9c3dd 31px 32px) 0 96px / 100% 100% no-repeat, #fbf8ef;
-  padding: 18px 16px 40px 58px; font-family: Alegreya, Georgia, serif; }
-.nbk-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 64px; }
-.nbk h2 { margin: 0; font: 600 44px/1 Caveat, "Segoe Print", cursive; color: #1d2a44; }
-.nbk-x { flex: none; min-height: 40px; padding: 6px 16px; border-radius: 999px; border: 1.5px solid #1d2a44; background: transparent; color: #1d2a44; font: 600 17px var(--ui, system-ui); cursor: pointer; }
-.nbk-lede { margin: 0; height: 32px; line-height: 32px; font: italic 15px/32px Alegreya, Georgia, serif; color: #4a5872; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nbk-tools { display: flex; gap: 8px; align-items: center; min-height: 64px; flex-wrap: wrap; }
-.nbk-tools input { flex: 1 1 160px; min-width: 0; height: 40px; box-sizing: border-box; padding: 4px 12px; border: 0; border-bottom: 1.5px solid #1d2a44; background: transparent; color: #1d2a44; font: 26px/1 Caveat, cursive; }
-.nbk-tools input::placeholder { color: #7d8aa3; }
-.nbk-btn { min-height: 40px; padding: 4px 14px; border-radius: 999px; border: 1.5px solid #1d2a44; background: transparent; color: #1d2a44; font: 600 15px var(--ui, system-ui); cursor: pointer; }
-.nbk-sum { margin: 0; height: 32px; font: 22px/32px Caveat, cursive; color: #4a5872; }
-.nbk-col { margin: 0; height: 64px; display: flex; align-items: flex-end; padding-bottom: 6px; box-sizing: border-box; font: 600 34px/1 Caveat, cursive; color: #8a2430; }
-.nbk-read { margin: 0; height: 32px; font: 600 26px/32px Caveat, cursive; color: #1d2a44; text-decoration: underline 1.5px #1d2a44; text-underline-offset: 4px; }
-.nbk-e { position: relative; margin: 0 0 32px; }
-.nbk-ref { display: flex; align-items: center; gap: 6px; height: 32px; }
-.nbk-ref b { flex: 1; min-width: 0; font: 700 13px/32px var(--ui, system-ui); letter-spacing: .12em; text-transform: uppercase; color: #4a5872; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nbk-ref button { flex: none; width: 34px; height: 30px; border: 0; background: none; color: #4a5872; cursor: pointer; display: grid; place-items: center; border-radius: 6px; }
-.nbk-ref button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.nbk-ref button.done { color: #2f7a3f; }
-.nbk-v { margin: 0; font: italic 18px/32px Alegreya, Georgia, serif; color: #2b3550; }
-.nbk-v mark { color: inherit; padding: 0 2px; border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.nbk-ink { position: absolute; top: calc(6px + env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); width: 112px; height: 62px; pointer-events: none; opacity: .95; }
+.nbk-x { position: absolute; top: calc(14px + env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); min-height: 40px; padding: 6px 18px; border-radius: 999px;
+  border: 1px solid #b8862f; background: rgba(0,0,0,.25); color: #f0d58c; font: 500 16px var(--ui, system-ui); cursor: pointer; }
+.nbk-book { position: relative; max-width: 640px; margin: 0 auto; border-radius: 4px 10px 10px 4px; padding: 12px 12px 12px 14px;
+  background: radial-gradient(120% 60% at 30% 0%, rgba(255,255,255,.08), transparent 60%), linear-gradient(135deg, #5a1e17, #3c120d 55%, #2a0c08);
+  box-shadow: 0 22px 50px rgba(0,0,0,.6), 0 2px 0 rgba(255,255,255,.06) inset, 0 0 0 1px #1a0604; }
+.nbk-book::before { content: ""; position: absolute; inset: 5px; border: 1px solid rgba(214,168,90,.55); border-radius: 3px 8px 8px 3px; pointer-events: none; }   /* gilt tooling */
+.nbk-book::after { content: ""; position: absolute; top: -4px; right: 18px; width: 14px; height: 60px; background: linear-gradient(#a3262d, #7d1a20);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 86%, 0 100%); box-shadow: 0 2px 4px rgba(0,0,0,.4); }   /* the ribbon */
+.nbk-paper { position: relative; min-height: calc(100dvh - 120px); border-radius: 2px 6px 6px 2px; color: #2b2116; padding: 26px 18px 40px 44px;
+  background:
+    linear-gradient(90deg, rgba(60,36,12,.22), rgba(60,36,12,.06) 3%, transparent 8%),          /* the gutter */
+    linear-gradient(90deg, transparent 33px, rgba(184,134,47,.75) 33px 34px, transparent 34px 37px, rgba(184,134,47,.4) 37px 38px, transparent 38px),   /* gilt margin */
+    repeating-linear-gradient(180deg, transparent 0 31px, rgba(110,80,40,.13) 31px 32px) 0 0 / 100% 100%,
+    radial-gradient(140% 90% at 60% 40%, #f6ecd4, #ecdcb8 75%, #e0cc9f); }
+.nbk-head { text-align: center; margin: 0 0 8px; }
+.nbk h2 { margin: 0; font: 400 30px/1.1 var(--display, Bellefair, serif); letter-spacing: .22em; text-transform: uppercase; color: #2b2116; }
+.nbk-orn { display: block; width: 150px; height: 14px; margin: 8px auto 6px; }
+.nbk-lede { margin: 0; font: italic 15.5px/1.45 var(--body, Alegreya, serif); color: #6b583e; }
+.nbk-tools { display: flex; gap: 10px; align-items: center; margin: 18px 0 6px; flex-wrap: wrap; }
+.nbk-tools input { flex: 1 1 160px; min-width: 0; height: 42px; box-sizing: border-box; padding: 4px 14px; border-radius: 999px; border: 1px solid rgba(155,104,30,.55);
+  background: rgba(255,255,255,.35); color: #2b2116; font: italic 17px var(--body, Alegreya, serif); }
+.nbk-tools input::placeholder { color: #8f7a58; }
+.nbk-btn { min-height: 42px; padding: 4px 18px; border-radius: 999px; border: 1px solid #b8862f; background: linear-gradient(#f7e6b0, #e3c06a); color: #3a2608; font: 500 15px var(--ui, system-ui); cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.nbk-sum { margin: 4px 0 0; font: 400 13px/32px var(--ui, system-ui); letter-spacing: .16em; text-transform: uppercase; color: #8a7350; }
+.nbk-col { margin: 26px 0 0; padding-bottom: 6px; font: 400 15px/1.2 var(--display, Bellefair, serif); letter-spacing: .26em; text-transform: uppercase; color: #8d2a1e;
+  border-bottom: 1px solid rgba(184,134,47,.6); }
+.nbk-read { margin: 14px 0 0; font: 400 24px/32px var(--display, Bellefair, serif); color: #2b2116; }
+.nbk-e { position: relative; margin: 4px 0 18px; padding-left: 0; }
+.nbk-ref { display: flex; align-items: center; gap: 8px; min-height: 32px; }
+.nbk-seal { flex: none; width: 26px; height: 26px; }
+.nbk-ref b { flex: 1; min-width: 0; font: 600 12.5px/32px var(--ui, system-ui); letter-spacing: .16em; text-transform: uppercase; color: #8a7350; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nbk-ref button { flex: none; width: 36px; height: 32px; border: 0; background: none; color: #8a7350; cursor: pointer; display: grid; place-items: center; border-radius: 8px; }
+.nbk-ref button svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.nbk-ref button.done { color: #2f6a3a; }
+.nbk-v { margin: 0; font: 400 18px/32px var(--body, Alegreya, serif); color: #2b2116; }
+.nbk-v mark { color: inherit; padding: 0 2px; border-radius: 2px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .nbk-n { display: block; width: 100%; box-sizing: border-box; border: 0; background: transparent; padding: 0; margin: 0; resize: none; overflow: hidden;
-  font: 27px/32px Caveat, "Segoe Print", cursive; color: #1a3d8f; min-height: 32px; }
-.nbk-n::placeholder { color: #9aa8c2; }
-.nbk-n:focus { outline: none; background: rgba(255,240,180,.35); }
-.nbk-saved { position: absolute; right: 0; bottom: -26px; font: 20px Caveat, cursive; color: #2f7a3f; }
-.nbk-empty { margin: 0; font: 26px/32px Caveat, cursive; color: #4a5872; }
-.nbk-foot { margin: 32px 0 0; font: italic 14px/32px Alegreya, Georgia, serif; color: #6a7690; }
-.nbk button:focus-visible, .nbk input:focus-visible { outline: 2px solid #1a3d8f; outline-offset: 2px; }
-@media (prefers-color-scheme: dark) { .nbk-paper { filter: brightness(.93); } }`;
+  font: italic 18.5px/32px var(--body, Alegreya, serif); color: #1f2a4d; min-height: 32px; }
+.nbk-n::placeholder { color: #a8946e; font-style: italic; }
+.nbk-n:focus { outline: none; background: rgba(255,248,220,.6); }
+.nbk-saved { position: absolute; right: 0; bottom: -20px; font: italic 14px var(--body, Alegreya, serif); color: #2f6a3a; }
+.nbk-empty { margin: 18px 0 0; font: italic 18px/32px var(--body, Alegreya, serif); color: #6b583e; text-align: center; }
+.nbk-foot { margin: 34px 0 0; font: italic 13.5px/1.5 var(--body, Alegreya, serif); color: #8a7350; text-align: center; }
+.nbk button:focus-visible, .nbk input:focus-visible { outline: 2px solid #8d2a1e; outline-offset: 2px; }
+@media (prefers-color-scheme: dark) { .nbk-paper { filter: brightness(.9) sepia(.08); } }`;
   document.head.appendChild(nbcss);
   const nb = document.createElement('section');
   nb.className = 'nbk'; nb.id = 'nb'; nb.hidden = true; nb.setAttribute('role', 'dialog'); nb.setAttribute('aria-modal', 'true'); nb.setAttribute('aria-labelledby', 'nb-h');
-  nb.innerHTML = `<div class="nbk-book"><div class="nbk-paper">
-    <div class="nbk-top"><h2 id="nb-h">Notebook</h2><button class="nbk-x" id="nb-close" type="button">Close</button></div>
-    <p class="nbk-lede">Tap a verse in a book to mark it here.</p>
-    <div class="nbk-tools"><input type="search" id="nb-find" placeholder="search…" aria-label="Search your notes"><button class="nbk-btn" id="nb-share" type="button">Share</button></div>
+  const ORN = '<svg class="nbk-orn" viewBox="0 0 180 14" aria-hidden="true"><g fill="none" stroke="#b8862f" stroke-width="1"><path d="M4 7H72M108 7H176"/><path d="M14 10H68M112 10H166" opacity=".5"/></g><g fill="#b8862f"><path d="M90 1l6 6-6 6-6-6z"/><circle cx="78" cy="7" r="1.8"/><circle cx="102" cy="7" r="1.8"/></g></svg>';
+  const INK = `<svg class="nbk-ink" viewBox="0 0 112 62" aria-hidden="true"><defs><radialGradient id="nbkGl" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#5d6b7a"/><stop offset=".6" stop-color="#1c2530"/><stop offset="1" stop-color="#0b0f14"/></radialGradient>
+    <linearGradient id="nbkQ" x1="0" x2="1"><stop offset="0" stop-color="#f4ead6"/><stop offset="1" stop-color="#c9b48d"/></linearGradient></defs>
+    <path d="M18 60 Q40 18 108 4 Q70 30 24 60Z" fill="url(#nbkQ)" opacity=".9"/><path d="M22 60 Q58 26 104 6" stroke="#8a7350" stroke-width="1" fill="none"/>
+    <ellipse cx="80" cy="56" rx="22" ry="5" fill="rgba(0,0,0,.45)"/><path d="M62 54 Q60 34 70 30 L90 30 Q100 34 98 54 Z" fill="url(#nbkGl)"/><rect x="70" y="24" width="20" height="8" rx="2" fill="#b8862f"/></svg>`;
+  nb.innerHTML = `${INK}<button class="nbk-x" id="nb-close" type="button">Close</button>
+    <div class="nbk-book"><div class="nbk-paper">
+    <div class="nbk-head"><h2 id="nb-h">Notebook</h2>${ORN}<p class="nbk-lede">Your highlights and notes. Tap a verse in any book to add one.</p></div>
+    <div class="nbk-tools"><input type="search" id="nb-find" placeholder="Search your notes" aria-label="Search your notes"><button class="nbk-btn" id="nb-share" type="button">Share</button></div>
     <p class="nbk-sum" id="nb-sum"></p>
     <div id="nb-list"></div>
-    <p class="nbk-foot">Kept on this phone. On an iPhone, the home-screen Psalter and Safari each keep their own notebook.</p>
+    <p class="nbk-foot">Kept on this phone. On an iPhone, the home-screen Psalter and your web browser each keep their own notebook.</p>
   </div></div>`;
   document.body.appendChild(nb);
   const nbOpen = () => { nb.hidden = false; document.documentElement.classList.add('cm-open'); renderNotebook(); $('nb-close').focus(); };
@@ -931,19 +948,27 @@ html.q-on .mini { bottom: calc(var(--qbar-h, 0px) + 8px) !important; }
     return Object.entries(M).filter(([, m]) => !q || [m.t, m.v, m.x, m.n].join(' ').toLowerCase().includes(q))
       .sort((a, b) => (COLS_ORDER.indexOf(a[1].k) - COLS_ORDER.indexOf(b[1].k)) || String(a[1].u).localeCompare(String(b[1].u), undefined, { numeric: true }) || (a[1].a || 0) - (b[1].a || 0));
   }
+  let sealN = 0;
+  function seal(col) {          // a wax seal pressed with the lyre, in the highlight's colour (deep red when there's none)
+    const c = col || '#8d2a1e', id = 'nbs' + (++sealN);
+    return `<svg class="nbk-seal" viewBox="0 0 26 26" aria-hidden="true"><defs><radialGradient id="${id}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".35" stop-color="${c}"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient></defs>
+      <path d="M13 1.5c2.2 0 2.6 1.6 4.4 2.1 1.9.5 3.4-.5 4.5 1 1.1 1.4-.2 2.7.4 4.6.6 1.8 2.2 2.2 2.2 3.9 0 2-1.8 2.3-2.3 4.2-.5 1.9.6 3.3-.8 4.6-1.4 1.2-2.8.1-4.6.7-1.7.6-2 2.3-3.8 2.3s-2.2-1.7-3.9-2.3c-1.9-.6-3.2.6-4.6-.7-1.4-1.3-.3-2.7-.8-4.6C3.2 15.4 1.5 15.1 1.5 13s1.7-2.3 2.2-4.1c.6-1.9-.7-3.2.4-4.6 1.2-1.5 2.7-.5 4.6-1C10.5 3 10.8 1.5 13 1.5z" fill="${c}"/>
+      <circle cx="13" cy="13" r="8.2" fill="url(#${id})"/><circle cx="13" cy="13" r="8.2" fill="none" stroke="rgba(0,0,0,.25)" stroke-width=".8"/>
+      <path d="M9.6 8.5c-.8 2 0 4 .8 5.2M16.4 8.5c.8 2 0 4-.8 5.2M9.8 9.4h6.4M11.3 9.4v4.4M13 9.4v4.4M14.7 9.4v4.4M10 13.8h6c0 1.6-1.3 2.6-3 2.6s-3-1-3-2.6z" fill="none" stroke="rgba(255,255,255,.55)" stroke-width=".9" stroke-linecap="round"/></svg>`;
+  }
   function renderNotebook() {
     const box = $('nb-list'); box.innerHTML = '';
     const all = Object.keys(getMarks()).length, list = notebookEntries();
     $('nb-sum').textContent = all ? (list.length === all ? all + (all === 1 ? ' entry' : ' entries') : list.length + ' of ' + all + ' found') : '';
     $('nb-share').hidden = !all;
-    if (!all) { const p = document.createElement('p'); p.className = 'nbk-empty'; p.textContent = 'Nothing written yet. Open a reading full screen and tap a verse.'; box.appendChild(p); return; }
+    if (!all) { const p = document.createElement('p'); p.className = 'nbk-empty'; p.textContent = 'Nothing written yet. Open a reading full screen and tap a verse to begin.'; box.appendChild(p); return; }
     let lastCol = null, lastRead = null;
     for (const [key, m] of list) {
       if (m.k !== lastCol) { const h = document.createElement('h3'); h.className = 'nbk-col'; h.textContent = (COLS.find(c => c[0] === m.k) || [, NAMES[m.k] || ''])[1]; box.appendChild(h); lastCol = m.k; lastRead = null; }
       if (m.u !== lastRead) { const h = document.createElement('p'); h.className = 'nbk-read'; h.textContent = m.t; box.appendChild(h); lastRead = m.u; }
       const col = (COLORS.find(c => c[0] === m.c) || [])[2];
       const e = document.createElement('article'); e.className = 'nbk-e';
-      e.innerHTML = `<div class="nbk-ref"><b></b>
+      e.innerHTML = `<div class="nbk-ref">${seal(col)}<b></b>
           <button data-a="add" type="button" aria-label="Add these verses to my list"><svg viewBox="0 0 24 24" aria-hidden="true">${I.plus}</svg></button>
           <button data-a="x" type="button" aria-label="Tear out this page: remove highlight and note"><svg viewBox="0 0 24 24" aria-hidden="true">${I.x}</svg></button></div>
         <p class="nbk-v"><mark></mark></p><textarea class="nbk-n" rows="1" placeholder="write a note…" aria-label="Note"></textarea><span class="nbk-saved" aria-live="polite"></span>`;

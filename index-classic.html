@@ -387,11 +387,11 @@ body.has-art .s-form { background: color-mix(in srgb, var(--bg) 60%, transparent
         <button class="cm-btn go" id="of-install-btn" type="button">Add to home screen</button>
       </div>
       <div id="of-install-ios" hidden>
-        <p>It will then open by itself, full screen, like any other app, instead of in Safari.</p>
+        <p>It will then open by itself, full screen, like any other app, instead of in your web browser.</p>
         <ol>
-          <li>In Safari, tap the Share button (the square with an arrow pointing up).</li>
+          <li>In your web browser, tap the Share button (the square with an arrow pointing up).</li>
           <li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>
-          <li>Open the Psalter from its new icon, and save your recordings there. On an iPhone, the home-screen Psalter keeps its own saved recordings, separate from Safari.</li>
+          <li>Open the Psalter from its new icon, and save your recordings there. On an iPhone, the home-screen Psalter keeps its own saved recordings, separate from your web browser.</li>
         </ol>
       </div>
     </div>
@@ -1526,7 +1526,7 @@ for (const [id, where] of [["s-sms", "messages"], ["s-mail", "email"]]) {
     const { a, b } = sel(), { t0, t1 } = span(a, b), dur = t1 - t0, col = colOf(file), ref = reference(file, a, b), segs = segsIn(t0, t1);
     showResult(false);
     if (record && !window.VideoEncoder && !(window.MediaRecorder && HTMLCanvasElement.prototype.captureStream)) {
-      $('cm-status').textContent = 'This phone can\u2019t make videos in this view. Open the Psalter in Safari or Chrome and try again.'; return;
+      $('cm-status').textContent = 'This phone can\u2019t make videos in this view. Open the Psalter in your web browser and try again.'; return;
     }
     pauseAll();
     const AC = window.AudioContext || window.webkitAudioContext, ctx = new AC();
@@ -1637,7 +1637,7 @@ for (const [id, where] of [["s-sms", "messages"], ["s-mail", "email"]]) {
     if (dl) {
       try {
         await dl.save({ filename: name, data: lastBlob });
-        msg.textContent = 'Saved. In Safari it goes to your Downloads: open the Files app, tap Downloads, tap the video, tap the Share button, then choose Save Video (to put it in Photos) or Facebook. In the Claude app, Save video opens that Share menu straight away.';
+        msg.textContent = 'Saved. In a web browser it goes to your Downloads: open the Files app, tap Downloads, tap the video, tap the Share button, then choose Save Video (to put it in Photos) or Facebook. In the Claude app, Save video opens that Share menu straight away.';
         return;
       } catch (e) {
         const c = e && e.code;
@@ -1838,7 +1838,7 @@ for (const [id, where] of [["s-sms", "messages"], ["s-mail", "email"]]) {
   }
   function paintNet() {
     const el = $('of-net');
-    if (!canCache) { el.className = 'of-net off'; el.textContent = 'This browser can’t save recordings. Open the Psalter in Safari or Chrome.'; return; }
+    if (!canCache) { el.className = 'of-net off'; el.textContent = 'This view can’t save recordings. Open the Psalter in your web browser.'; return; }
     el.className = navigator.onLine ? 'of-net' : 'of-net off';
     el.textContent = navigator.onLine ? '' : 'You’re offline now. Recordings marked Saved will play.';
   }
