@@ -304,6 +304,91 @@ li:has(> .q-add) > .track { flex: 1; min-width: 0; }
     if (fsTop) addRepeatButton(b => fsTop.appendChild(b), pageEl, title, 'fs-x fs-rep');
   })();
 
+
+  // ------------------------------------------------------------------ 5. highlights and notes on verses
+  // Tap a verse in the full-screen (book) view to highlight it in a colour and/or write a note on it. Kept on this phone
+  // (localStorage 'psalter-marks'), shared by every tab; listed under "Highlights and notes" in My list.
+  const MKEY = 'psalter-marks';
+  const getMarks = () => { try { return JSON.parse(localStorage.getItem(MKEY) || '{}') || {}; } catch (e) { return {}; } };
+  const putMarks = m => { try { localStorage.setItem(MKEY, JSON.stringify(m)); } catch (e) {} try { (TOP || window).dispatchEvent(new Event('psalter-marks')); } catch (e) {} };
+  const COLORS = [['gold', 'Gold', '#e2b54a'], ['green', 'Green', '#7fbf6a'], ['blue', 'Blue', '#6fa6e0'], ['rose', 'Rose', '#e58a9a']];
+  const mcss = document.createElement('style');
+  mcss.textContent = COLORS.map(([k, , c]) => `.bk-v.hl-${k} { background: linear-gradient(transparent 12%, ${c}66 12%, ${c}66 92%, transparent 92%); border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }`).join('\n') + `
+.bk-v { cursor: pointer; }
+.bk-v.has-note::after { content: "\\270E"; font-size: .7em; margin-left: .15em; color: var(--accent, #9b6b1e); vertical-align: super; }
+.mk-sw { display: flex; flex-wrap: wrap; gap: 10px; }
+.mk-sw button { width: 46px; height: 46px; border-radius: 50%; border: 2px solid var(--line); cursor: pointer; }
+.mk-sw button[aria-pressed="true"] { outline: 3px solid var(--fg); outline-offset: 2px; }
+.mk-sw button.none { background: var(--surface); color: var(--muted); font: 600 13px var(--ui); width: auto; padding: 0 14px; border-radius: 999px; }
+.mk-txt { font-family: var(--body, Georgia, serif); font-size: 18px; line-height: 1.45; margin: 0; color: var(--fg); max-height: 30dvh; overflow-y: auto; }
+.mk-note { width: 100%; box-sizing: border-box; min-height: 110px; font: 17px/1.4 var(--ui); padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); resize: vertical; }
+.mk-note:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }`;
+  document.head.appendChild(mcss);
+  const DIRK = (location.pathname.match(/\/(revelation|judges|prayers|matthew|proverbs|prophets|mighty)\/[^/]*$/) || [])[1] || '';
+  const KEYS = { revelation: 'revelation', judges: 'judges', prayers: 'prayers', matthew: 'matthew', proverbs: 'proverbs', prophets: 'prophets', mighty: 'mighty', '': 'psalter' };
+  function curTrack() { try { const T = (0, eval)('TRACKS'), c = (0, eval)('cur'); return T[c()]; } catch (e) { return null; } }
+  const markKey = (url, lab) => url + '#' + lab;
+  function paintMarks(root) {
+    const t = curTrack(); if (!t) return;
+    const url = new URL(t.file, location.href).href, M = getMarks();
+    (root || document).querySelectorAll('.bk-v[data-v]').forEach(v => {
+      const m = M[markKey(url, v.dataset.v)];
+      for (const [k] of COLORS) v.classList.toggle('hl-' + k, !!m && m.c === k);
+      v.classList.toggle('has-note', !!m && !!m.n);
+    });
+  }
+  // the chooser for one verse
+  const mdlg = document.createElement('div'); mdlg.className = 'rep-dlg';
+  mdlg.innerHTML = `<div class="rep-card" role="dialog" aria-modal="true" aria-labelledby="mk-h">
+    <h2 id="mk-h"></h2><p class="mk-txt"></p>
+    <div class="rep-k">Highlight</div><div class="mk-sw"></div>
+    <div class="rep-k">Note</div><textarea class="mk-note" rows="4" placeholder="Write a note on this verse"></textarea>
+    <div class="rep-row"><button class="go mk-save" type="button">Save</button><button class="mk-add" type="button">Add to my list</button><button class="mk-x" type="button">Close</button></div>
+  </div>`;
+  let mk = null;   // { key, url, lab, title, text, a, b, k, color }
+  function drawSw() {
+    const sw = mdlg.querySelector('.mk-sw'); sw.innerHTML = '';
+    for (const [k, name, c] of COLORS) { const b = document.createElement('button'); b.type = 'button'; b.style.background = c; b.setAttribute('aria-label', name); b.setAttribute('aria-pressed', String(mk.color === k)); b.addEventListener('click', () => { mk.color = k; drawSw(); }); sw.appendChild(b); }
+    const n = document.createElement('button'); n.type = 'button'; n.className = 'none'; n.textContent = 'None'; n.setAttribute('aria-pressed', String(!mk.color)); n.addEventListener('click', () => { mk.color = ''; drawSw(); }); sw.appendChild(n);
+  }
+  async function openMark(span) {
+    const t = curTrack(); if (!t) return;
+    const lab = span.dataset.v, url = new URL(t.file, location.href).href;
+    await clips(); const sp = spansOf(url) || [], i = sp.length && sp[0].unit !== 'verse' ? sp.findIndex(x => x.lab === lab) : sp.findIndex(x => x.lab === lab);
+    const s0 = sp[i] || { a: 0, b: 0, text: span.textContent, unit: 'verse', lab };
+    const name = s0.unit === 'verse' ? (lab === 'title' ? 'Heading' : 'Verse ' + lab.replace(/^\d+:/, '')) : 'Line ' + (i + 1);
+    const M = getMarks(), key = markKey(url, lab), old = M[key] || {};
+    mk = { key, url, lab, title: t.title, name, text: s0.text || span.textContent.trim(), a: s0.a, b: s0.b, k: KEYS[DIRK] || 'psalter', color: old.c || (old.n ? '' : 'gold'), fi: i };
+    mdlg.querySelector('#mk-h').textContent = t.title + ' · ' + name;
+    mdlg.querySelector('.mk-txt').textContent = mk.text;
+    mdlg.querySelector('.mk-note').value = old.n || '';
+    mdlg.querySelector('.mk-add').hidden = !(TOP && TOP.PsalterQueue && TOP.PsalterQueue.addPart);
+    drawSw(); if (!mdlg.parentNode) document.body.appendChild(mdlg);
+    mdlg.classList.add('on');
+  }
+  function saveMark() {
+    const M = getMarks(), n = mdlg.querySelector('.mk-note').value.trim();
+    if (!mk.color && !n) delete M[mk.key];
+    else M[mk.key] = { c: mk.color || '', n, t: mk.title, v: mk.name, x: mk.text, u: mk.url, k: mk.k, a: mk.a, b: mk.b, fi: mk.fi, at: new Date().toISOString() };
+    putMarks(M); paintMarks(); mdlg.classList.remove('on');
+    note(!mk.color && !n ? 'Highlight removed.' : 'Saved.');
+  }
+  mdlg.querySelector('.mk-save').addEventListener('click', saveMark);
+  mdlg.querySelector('.mk-x').addEventListener('click', () => mdlg.classList.remove('on'));
+  mdlg.addEventListener('click', e => { if (e.target === mdlg) mdlg.classList.remove('on'); });
+  mdlg.addEventListener('keydown', e => { if (e.key === 'Escape') mdlg.classList.remove('on'); });
+  mdlg.querySelector('.mk-add').addEventListener('click', () => {
+    try { TOP.PsalterQueue.addPart({ u: mk.url, t: mk.title, k: mk.k, d: 0, va: mk.a || 0.001, vb: mk.b, vl: mk.name, fi: mk.fi, ti: mk.fi }); note('Added to your list: ' + mk.title + ', ' + mk.name.toLowerCase()); } catch (e) {}
+  });
+  document.addEventListener('click', e => {
+    const v = e.target.closest && e.target.closest('.fs .bk-v[data-v]'); if (!v) return;
+    e.preventDefault(); e.stopPropagation(); openMark(v);
+  }, true);
+  if ('MutationObserver' in window) new MutationObserver(ms => { if (ms.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && (n.matches('.bk-v, .bk-face, .bk-tx') || n.querySelector && n.querySelector('.bk-v'))))) paintMarks(); })
+    .observe(document.documentElement, { childList: true, subtree: true });
+  addEventListener('storage', e => { if (e.key === MKEY) paintMarks(); });
+  (TOP || window).addEventListener('psalter-marks', () => paintMarks());
+
   if (!isTop) {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(startButtons, 0)); else setTimeout(startButtons, 0);
     return;
@@ -419,9 +504,10 @@ li:has(> .q-add) > .track { flex: 1; min-width: 0; }
   }
 
   window.PsalterQueue = {
-    has: u => S.items.some(x => x.u === u),
+    has: u => S.items.some(x => x.u === u && !x.vl),
+    addPart(item) { S.items.push(item); save(true); changed(); },
     toggle(item) {
-      const k = S.items.findIndex(x => x.u === item.u);
+      const k = S.items.findIndex(x => x.u === item.u && !x.vl);
       if (k >= 0) removeAt(k); else { S.items.push(item); save(true); changed(); toast('Added to your list: ' + item.t); }
     },
     otherStarted(w) {   // a tab's own player started: it takes over from the list
@@ -500,6 +586,11 @@ html.q-on .mini { bottom: calc(var(--qbar-h, 0px) + 8px) !important; }
 .q-part > button { font-family: var(--ui); font-size: 15px; min-height: 40px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; }
 .q-part > button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
 .q-part .rep-range { width: 100%; }
+.q-mk { align-items: flex-start; }
+.q-mk .q-dot { flex: none; width: 14px; height: 14px; border-radius: 50%; margin-top: 10px; border: 1px solid var(--line); }
+.q-mk .q-x { font-family: var(--body); font-size: 15.5px; color: var(--fg); opacity: .85; margin-top: 2px; }
+.q-mk .q-note { font-family: var(--ui); font-size: 15px; color: var(--accent); margin-top: 4px; white-space: pre-wrap; }
+.q-mk .q-note:empty { display: none; }
 .q-ed { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 4px 6px 8px 40px; }
 .q-ed[hidden] { display: none; }
 .q-lr button:focus-visible, .q-item button.qi.qrc:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -623,6 +714,9 @@ html.q-on .mini { bottom: calc(var(--qbar-h, 0px) + 8px) !important; }
     <div class="cm-prog" id="q-prog" hidden><progress id="q-bar" max="1" value="0"></progress><span id="q-ptext"></span></div>
     <p class="cm-status" id="q-status" role="status"></p>
     <p class="cm-help" id="q-savehelp" hidden>Saving puts the recordings on the phone, so the list keeps playing where there is no signal. They stay saved until you remove them on the Offline page.</p>
+    <h3 class="q-h3">Highlights and notes</h3>
+    <p class="cm-help" id="q-mk-help">Open a reading full screen and tap any verse to highlight it or write a note on it.</p>
+    <ul class="q-list" id="q-marks"></ul>
     <h3 class="q-h3">Add readings</h3>
     <p class="cm-help">Open a collection and tap a reading to add it. Tap it again to take it off. You can also tap the + beside any reading on its own tab.</p>
     <div class="q-cols" id="q-cols"></div>
@@ -703,8 +797,33 @@ html.q-on .mini { bottom: calc(var(--qbar-h, 0px) + 8px) !important; }
     });
     paintSheetState();
     readSaved().then(paintSheetState);
-    renderCols();
+    renderCols(); renderMarks();
   }
+  function renderMarks() {
+    const ul = $('q-marks'); if (!ul) return; ul.innerHTML = '';
+    const M = getMarks();
+    const byReading = {};
+    for (const [key, m] of Object.entries(M)) (byReading[m.u] = byReading[m.u] || []).push([key, m]);
+    for (const [u, list] of Object.entries(byReading)) {
+      list.sort((x, y) => (x[1].a || 0) - (y[1].a || 0));
+      for (const [key, m] of list) {
+        const li = document.createElement('li'); li.className = 'q-item q-mk';
+        const col = (COLORS.find(c => c[0] === m.c) || [])[2];
+        li.innerHTML = `<span class="q-dot" style="background:${col || 'transparent'}"></span><div class="q-txt" style="cursor:default"><span class="q-t"></span><span class="q-m"></span><span class="q-x"></span><span class="q-note"></span></div>
+          <button class="qi" data-a="add" type="button" aria-label="Add this verse to my list"><svg viewBox="0 0 24 24" aria-hidden="true">${I.plus}</svg></button>
+          <button class="qi" data-a="x" type="button" aria-label="Remove highlight and note"><svg viewBox="0 0 24 24" aria-hidden="true">${I.x}</svg></button>`;
+        li.querySelector('.q-t').textContent = m.t + ' \u00b7 ' + m.v;
+        li.querySelector('.q-m').textContent = NAMES[m.k] || '';
+        li.querySelector('.q-x').textContent = m.x || '';
+        li.querySelector('.q-note').textContent = m.n || '';
+        li.querySelector('[data-a="add"]').addEventListener('click', () => { PsalterQueue.addPart({ u: m.u, t: m.t, k: m.k, d: 0, va: m.a || 0.001, vb: m.b, vl: m.v, fi: m.fi, ti: m.fi }); toast('Added to your list: ' + m.t + ', ' + m.v.toLowerCase()); });
+        li.querySelector('[data-a="x"]').addEventListener('click', () => { if (!confirm('Remove this highlight and note?')) return; const N = getMarks(); delete N[key]; putMarks(N); renderMarks(); });
+        ul.appendChild(li);
+      }
+    }
+    $('q-mk-help').textContent = Object.keys(M).length ? 'Tap + to put a verse in your list. To change a highlight or note, tap the verse in the full-screen view.' : 'Open a reading full screen and tap any verse to highlight it or write a note on it.';
+  }
+  addEventListener('psalter-marks', () => { if (!$('q').hidden) renderMarks(); });
   function paintSheetState() {
     const n = S.items.length, total = S.items.reduce((a, x) => a + (x.d || 0), 0);
     $('q-sum').textContent = n ? n + (n === 1 ? ' reading · ' : ' readings · ') + long(total) : '';
