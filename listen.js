@@ -1,7 +1,8 @@
 /* Listening helpers, loaded on every tab (from miniplayer.js).
-   1. Keep playing. When the phone pauses a recording by itself (a call, Siri, another app's sound) or the connection
-      drops for a while (driving through bad signal), the recording picks up again where it stopped: it is retried
-      for as long as needed, until the listener presses pause. A pause the listener asked for is never undone.
+   1. Keep playing through bad signal. When the connection drops (driving through a dead zone) and the recording
+      stalls or breaks, it is reopened where it stopped and retried until it plays. A pause is never undone: not one
+      the listener pressed, and not one the phone made because another app (YouTube, a call, Siri) started playing
+      (Aaron, 28 Nov: the Psalter must not take the sound back from another app).
    2. My list (the top page only): pick readings from any collection, put them in order, and play them one after
       another from a single player in the top page, which is the part of the app a phone keeps alive longest. The
       list and the place in it are remembered, so it carries on from the same spot if the phone closes the app. The
@@ -18,12 +19,12 @@
   let lastMedia = null;   // this page's own player, once it has played
   MP.pause = function () { this.__byUser = true; return origPause.apply(this, arguments); };
   MP.play = function () {
-    this.__byUser = false; this.__started = true; this.__tries = 0; guard(this);
+    this.__byUser = false; this.__sysPaused = false; this.__started = true; this.__tries = 0; guard(this);
     if (!this.__queue) lastMedia = this;
     try { if (!this.__queue && TOP && TOP.PsalterQueue) TOP.PsalterQueue.otherStarted(window); } catch (e) {}
     return origPlay.apply(this, arguments);
   };
-  const wanted = el => el.__started && !el.__byUser && !el.ended && !!el.getAttribute('src');
+  const wanted = el => el.__started && !el.__byUser && !el.__sysPaused && !el.ended && !!el.getAttribute('src');
   function retryLater(el, why) {
     clearTimeout(el.__retryT);
     const n = el.__tries = (el.__tries || 0) + 1;
@@ -34,6 +35,7 @@
     if (!wanted(el)) return;
     if (!el.paused && el.readyState >= 3 && why !== 'stuck') { el.__tries = 0; return; }
     const at = el.__lastT || el.currentTime || 0;
+    el.__recovering = true; setTimeout(() => { el.__recovering = false; }, 1500);
     if (why === 'error' || why === 'stuck' || el.error) {           // the stream broke: open it again at the same place
       const s = el.getAttribute('src');
       el.addEventListener('loadedmetadata', () => { try { el.currentTime = at; } catch (e) {} }, { once: true });
@@ -45,7 +47,8 @@
   function guard(el) {
     if (guarded.has(el)) return; guarded.add(el);
     el.addEventListener('timeupdate', () => { if (!el.seeking && el.currentTime > 0) el.__lastT = el.currentTime; el.__moved = Date.now(); });
-    el.addEventListener('pause', () => { if (wanted(el)) retryLater(el, 'pause'); });
+    el.addEventListener('pause', () => { if (!el.__byUser && !el.ended && !el.__recovering) { el.__sysPaused = true; clearTimeout(el.__retryT); clearTimeout(el.__stallT);
+      if (!el.__queue && el === lastMedia) setTimeout(() => { try { if (el.paused && typeof window.pause === 'function') window.pause(); } catch (e) {} }, 0); } });   // and show it as paused, so one tap on play starts it again   // the phone (another app) paused it: leave it paused
     el.addEventListener('error', () => { if (wanted(el)) retryLater(el, 'error'); });
     el.addEventListener('playing', () => { el.__tries = 0; clearTimeout(el.__retryT); });
     const watchStall = () => {                         // stuck loading for 15 s: the connection has gone; reopen it
@@ -56,7 +59,7 @@
     all.add(el);
   }
   const all = new Set();
-  const nudge = () => { for (const el of all) if (wanted(el) && el.paused) { el.__tries = 0; recover(el, el.error ? 'error' : 'pause'); } };
+  const nudge = () => { for (const el of all) if (wanted(el) && el.paused && el.error) { el.__tries = 0; recover(el, 'error'); } };   // only a broken stream
   addEventListener('online', nudge);
   addEventListener('pageshow', nudge);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) nudge(); });
