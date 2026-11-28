@@ -272,8 +272,9 @@ li:has(> .q-add) > .track { flex: 1; min-width: 0; }
   const COLS = [['psalter', 'The Psalter', 'index.html'], ['revelation', 'Revelation', 'revelation/index.html'], ['judges', 'Judges by the Fire', 'judges/index.html'],
     ['mighty', 'The Mighty Men of David', 'mighty/index.html'], ['prayers', 'Prayers', 'prayers/index.html'], ['matthew', 'Matthew', 'matthew/index.html'],
     ['proverbs', 'Proverbs', 'proverbs/index.html'], ['prophets', 'The Prophets', 'prophets/index.html']];
-  let S = { items: [], i: 0, t: 0 };
-  try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); if (v && Array.isArray(v.items)) S = { items: v.items, i: +v.i || 0, t: +v.t || 0 }; } catch (e) {}
+  let S = { items: [], i: 0, t: 0, lr: 1, ip: 0, pass: 0 };
+  try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); if (v && Array.isArray(v.items)) S = { items: v.items, i: +v.i || 0, t: +v.t || 0, lr: +v.lr || 1, ip: +v.ip || 0, pass: +v.pass || 0 }; } catch (e) {}
+  const plays = it => (it && it.r) || 1;   // how many times each reading plays in a row (-1: forever); S.lr: times through the whole list
   if (S.i >= S.items.length) { S.i = 0; S.t = 0; }
   let savedAt = 0;
   const save = (now) => { if (!now && Date.now() - savedAt < 3000) return; savedAt = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -302,7 +303,7 @@ li:has(> .q-add) > .track { flex: 1; min-width: 0; }
 
   async function qplay(i, at) {
     if (!S.items.length) return;
-    if (i != null) { S.i = Math.max(0, Math.min(S.items.length - 1, i)); S.t = at || 0; }
+    if (i != null) { const ni = Math.max(0, Math.min(S.items.length - 1, i)); if (ni !== S.i || !at) S.ip = 0; S.i = ni; S.t = at || 0; }
     pauseOthers(); engaged = true;
     const it = S.items[S.i];
     if (loadedIdx !== S.i || qa.getAttribute('src') !== it.u) {
@@ -317,8 +318,14 @@ li:has(> .q-add) > .track { flex: 1; min-width: 0; }
   function qnext() { if (S.i + 1 < S.items.length) qplay(S.i + 1, 0); }
   function qprev() { if ((qa.currentTime || 0) > 5) { qa.currentTime = 0; S.t = 0; paint(); } else if (S.i > 0) qplay(S.i - 1, 0); }
   qa.addEventListener('ended', () => {
-    if (S.i + 1 < S.items.length) qplay(S.i + 1, 0);
-    else { S.i = 0; S.t = 0; loadedIdx = -1; save(true); paint(); status('Finished the list.'); }
+    const it = S.items[S.i];
+    S.ip = (S.ip || 0) + 1;
+    if (plays(it) === -1 || S.ip < plays(it)) { S.t = 0; try { qa.currentTime = 0; } catch (e) {} const p = qa.play(); if (p && p.catch) p.catch(() => {}); save(true); paint(); return; }
+    S.ip = 0;
+    if (S.i + 1 < S.items.length) { qplay(S.i + 1, 0); return; }
+    S.pass = (S.pass || 0) + 1;
+    if (S.lr === -1 || S.pass < (S.lr || 1)) { qplay(0, 0); return; }
+    S.pass = 0; S.i = 0; S.t = 0; loadedIdx = -1; save(true); paint(); status('Finished the list.');
   });
   qa.addEventListener('timeupdate', () => { if (!qa.seeking && loadedIdx === S.i) { S.t = qa.currentTime; save(); } tick(); });
   for (const ev of ['play', 'pause', 'playing', 'waiting']) qa.addEventListener(ev, paint);
@@ -378,7 +385,7 @@ li:has(> .q-add) > .track { flex: 1; min-width: 0; }
     S.items.splice(k, 1);
     if (k < S.i) S.i--;
     if (wasCur) { if (engaged && !qa.paused) { qa.pause(); } loadedIdx = -1; S.t = 0; if (S.i >= S.items.length) S.i = 0; engaged = engaged && S.items.length > 0; }
-    if (!S.items.length) { qa.pause(); qa.removeAttribute('src'); qa.load(); engaged = false; S = { items: [], i: 0, t: 0 }; }
+    if (!S.items.length) { qa.pause(); qa.removeAttribute('src'); qa.load(); engaged = false; S = { items: [], i: 0, t: 0, lr: S.lr || 1, ip: 0, pass: 0 }; }
     save(true); changed();
   }
   function move(k, d) {
@@ -433,6 +440,13 @@ html.q-on .mini { bottom: calc(var(--qbar-h, 0px) + 8px) !important; }
 .q-item button.qi:focus-visible, .q-item .q-txt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .q-empty { font-family: var(--ui); font-size: 16px; color: var(--muted); margin: 0; padding: 14px 16px; border: 1px dashed var(--line); border-radius: 12px; }
 .q-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.q-item button.qi.qrc { width: auto; min-width: 40px; padding: 0 8px; border-radius: 999px; font-family: var(--ui); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; border: 1px solid var(--line); color: var(--muted); }
+.q-item button.qi.qrc.on { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.q-lr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.q-lr span { font-family: var(--ui); font-size: 15px; color: var(--muted); margin-right: 4px; }
+.q-lr button { font-family: var(--ui); font-size: 15px; min-height: 40px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; }
+.q-lr button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.q-lr button:focus-visible, .q-item button.qi.qrc:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .q-h3 { font-family: var(--display); font-weight: 400; font-size: 24px; margin: 8px 0 0; }
 .q-cols { display: flex; flex-direction: column; gap: 10px; }
 .q-col { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
@@ -509,7 +523,8 @@ html.q-on .mini { bottom: calc(var(--qbar-h, 0px) + 8px) !important; }
     if (show !== barShown) { barShown = show; bar.classList.toggle('on', show); layout(); }
     if (!n) return;
     const it = S.items[S.i], on = engaged && !qa.paused;
-    bar.querySelector('.qbar-label').textContent = 'My list · ' + (S.i + 1) + ' of ' + n + (engaged ? (on ? '' : ' · paused') : ' · ready to resume');
+    const pr = plays(it), rnd = S.lr === -1 ? ' · round ' + ((S.pass || 0) + 1) : S.lr > 1 ? ' · round ' + ((S.pass || 0) + 1) + ' of ' + S.lr : '';
+    bar.querySelector('.qbar-label').textContent = 'My list · ' + (S.i + 1) + ' of ' + n + (pr === -1 ? ' · on repeat' : pr > 1 ? ' · play ' + ((S.ip || 0) + 1) + ' of ' + pr : '') + rnd + (engaged ? (on ? '' : ' · paused') : ' · ready to resume');
     bar.querySelector('.qbar-title').textContent = it.t;
     const pb = bar.querySelector('.qb.play'); pb.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${on ? I.pause : I.play}</svg>`;
     pb.setAttribute('aria-label', on ? 'Pause my list' : 'Play my list');
@@ -542,6 +557,8 @@ html.q-on .mini { bottom: calc(var(--qbar-h, 0px) + 8px) !important; }
     <p class="cm-lede">Pick what to listen to, from any collection, and it plays straight through, one after another. Handy before a drive.</p>
     <p class="of-sum" id="q-sum"></p>
     <ol class="q-list" id="q-items"></ol>
+    <div class="q-lr" id="q-lr" role="group" aria-label="Times through the whole list"><span>Whole list</span></div>
+    <p class="cm-help">Tap the \u00d71 beside a reading to play it several times in a row, or \u221e for over and over.</p>
     <div class="q-actions">
       <button class="cm-btn go" id="q-play" type="button">Play my list</button>
       <button class="cm-btn" id="q-save" type="button" hidden>Save it on this phone</button>
@@ -560,8 +577,13 @@ html.q-on .mini { bottom: calc(var(--qbar-h, 0px) + 8px) !important; }
   sheet.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
   $('q-play').addEventListener('click', () => { if (engaged && !qa.paused) qpause(); else { closeSheet(); qplay(); } });
   $('q-clear').addEventListener('click', () => { if (!S.items.length) return; if (!confirm('Clear your whole list?')) return;
-    qa.pause(); qa.removeAttribute('src'); qa.load(); engaged = false; loadedIdx = -1; S = { items: [], i: 0, t: 0 }; save(true); changed(); });
+    qa.pause(); qa.removeAttribute('src'); qa.load(); engaged = false; loadedIdx = -1; S = { items: [], i: 0, t: 0, lr: S.lr || 1, ip: 0, pass: 0 }; save(true); changed(); });
   $('q-save').addEventListener('click', saveList);
+  for (const [n, lab] of [[1, 'Once'], [2, '2 times'], [3, '3 times'], [-1, 'Over and over']]) {
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.n = n; b.textContent = lab;
+    b.addEventListener('click', () => { S.lr = n; if (n !== -1 && (S.pass || 0) >= n) S.pass = 0; save(true); paint(); paintSheetState(); });
+    $('q-lr').appendChild(b);
+  }
   let lastFocus = null;
   function openSheet() { lastFocus = document.activeElement; sheet.hidden = false; document.documentElement.classList.add('cm-open'); renderSheet(); loadCatalog(); $('q-close').focus(); }
   function closeSheet() { sheet.hidden = true; document.documentElement.classList.remove('cm-open'); try { lastFocus && lastFocus.focus(); } catch (e) {} }
@@ -580,6 +602,7 @@ html.q-on .mini { bottom: calc(var(--qbar-h, 0px) + 8px) !important; }
     S.items.forEach((it, k) => {
       const li = document.createElement('li'); li.className = 'q-item' + (k === S.i && (engaged || S.t > 0) ? ' cur' : '');
       li.innerHTML = `<span class="q-n">${k + 1}</span><button class="q-txt" type="button"><span class="q-t"></span><span class="q-m"></span></button>
+        <button class="qi qrc" data-a="rep" type="button"></button>
         <button class="qi" data-a="up" type="button" aria-label="Move up"${k === 0 ? ' disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${I.up}</svg></button>
         <button class="qi" data-a="down" type="button" aria-label="Move down"${k === S.items.length - 1 ? ' disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${I.down}</svg></button>
         <button class="qi" data-a="x" type="button" aria-label="Remove"><svg viewBox="0 0 24 24" aria-hidden="true">${I.x}</svg></button>`;
@@ -589,6 +612,11 @@ html.q-on .mini { bottom: calc(var(--qbar-h, 0px) + 8px) !important; }
       li.querySelector('[data-a="up"]').addEventListener('click', () => move(k, -1));
       li.querySelector('[data-a="down"]').addEventListener('click', () => move(k, 1));
       li.querySelector('[data-a="x"]').addEventListener('click', () => removeAt(k));
+      const rc = li.querySelector('[data-a="rep"]'), CYC = [1, 2, 3, 5, 10, -1];
+      const drawRc = () => { const r = plays(it); rc.textContent = r === -1 ? '\u221e' : '\u00d7' + r; rc.classList.toggle('on', r !== 1);
+        rc.setAttribute('aria-label', (r === -1 ? 'Plays over and over' : r === 1 ? 'Plays once' : 'Plays ' + r + ' times in a row') + '. Tap to change'); };
+      drawRc();
+      rc.addEventListener('click', () => { it.r = CYC[(CYC.indexOf(plays(it)) + 1) % CYC.length]; if (it.r === 1) delete it.r; if (k === S.i) S.ip = Math.min(S.ip || 0, 0); save(true); drawRc(); paint(); });
       ol.appendChild(li);
     });
     paintSheetState();
@@ -606,6 +634,8 @@ html.q-on .mini { bottom: calc(var(--qbar-h, 0px) + 8px) !important; }
       m.appendChild(document.createTextNode((NAMES[it.k] || '') + ' · ' + fmt(it.d) + (saved.has(it.u) ? ' · saved on phone' : '')));
       li.classList.toggle('cur', here);
     });
+    $('q-lr').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.n === (S.lr || 1))));
+    $('q-lr').hidden = !n;
     $('q-play').disabled = !n;
     $('q-play').textContent = engaged && !qa.paused ? 'Pause' : (S.t > 0 || S.i > 0 ? 'Carry on with my list' : 'Play my list');
     $('q-clear').disabled = !n;
