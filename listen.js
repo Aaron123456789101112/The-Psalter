@@ -115,7 +115,13 @@ li:has(> .q-add) > .track { flex: 1; min-width: 0; }
     }
     return out;
   }
-  const spanName = sp => sp.unit === 'verse' ? (sp.lab === 'title' ? 'The heading' : 'Verse ' + sp.lab) : 'This line';
+  const one = (sp, k) => sp.unit === 'verse' ? (sp.lab === 'title' ? 'heading' : sp.lab) : String(k + 1);
+  const spanName = sp => sp.unit === 'verse' ? (sp.lab === 'title' ? 'The heading' : 'Verse ' + sp.lab) : 'Line';
+  function rangeName(spans, i, j) {     // "Verse 4", "Verses 3–6", "Lines 2–5"
+    const u = spans[i].unit === 'verse' ? 'Verse' : 'Line', a = one(spans[i], i), b = one(spans[j], j);
+    if (i === j || a === b) return spans[i].lab === 'title' ? 'The heading' : u + ' ' + a;
+    return u + 's ' + a + '\u2013' + b;
+  }
   const R = new Map();   // element -> { mode, left, src, a, b, name }
   function tickRepeat(el) {
     const r = R.get(el); if (!r) return;
@@ -136,14 +142,14 @@ li:has(> .q-add) > .track { flex: 1; min-width: 0; }
     stopRepeat(el);
     const left = times === Infinity ? Infinity : times - 1;
     if (mode === 'chapter') R.set(el, { mode, left, src: el.currentSrc, name: 'This reading', prevT: el.currentTime });
-    else R.set(el, { mode, left: times === Infinity ? Infinity : times - 1, src: el.currentSrc, a: span.a, b: span.b, name: spanName(span) });
+    else R.set(el, { mode, left: times === Infinity ? Infinity : times - 1, src: el.currentSrc, a: span.a, b: span.b, name: span.name });
     if (mode === 'chapter') el.loop = left > 0;
     else if (el.currentTime < span.a - 0.5 || el.currentTime > span.b) { try { el.currentTime = Math.max(0, span.a - 0.15); } catch (e) {} }
     if (!el.__repWired) { el.__repWired = true; el.addEventListener('timeupdate', () => tickRepeat(el)); el.addEventListener('emptied', () => stopRepeat(el)); el.addEventListener('ended', () => stopRepeat(el, true)); }
     paintRepeat();
   }
   setInterval(() => { for (const el of R.keys()) if (!el.paused) tickRepeat(el); }, 100);
-  const left = r => r.left === Infinity ? 'over and over' : r.left === 0 ? 'last time' : r.left + (r.left === 1 ? ' more time' : ' more times');
+  const left = r => r.left === Infinity ? 'continuous' : r.left === 0 ? 'last time' : r.left + (r.left === 1 ? ' more time' : ' more times');
   const LOOP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2.5l3 3-3 3"/><path d="M4 11.5v-1a5 5 0 0 1 5-5h11"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 12.5v1a5 5 0 0 1-5 5H4"/></svg>';
   const rcss = document.createElement('style');
   rcss.textContent = `
@@ -169,6 +175,20 @@ li:has(> .q-add) > .track { flex: 1; min-width: 0; }
 .rep-opts button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
 .rep-opts button small { display: block; font-size: 13px; opacity: .8; max-width: 30ch; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rep-opts button:disabled { opacity: .45; cursor: default; }
+.rep-range { display: flex; flex-wrap: wrap; gap: 10px; }
+.rep-range label { display: flex; align-items: center; gap: 8px; font-family: var(--ui); font-size: 16px; flex: 1 1 200px; min-width: 0; }
+.rep-range select { flex: 1; min-width: 0; font: inherit; font-size: 16px; min-height: 46px; padding: 6px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+.rep-times { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.rc-lead { font-family: var(--ui); font-size: 16px; }
+.rep-count { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-family: var(--ui); }
+.rep-count > button { min-width: 46px; height: 46px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); font: 500 20px var(--ui); cursor: pointer; }
+.rep-count > .rc-c { font-size: 16px; padding: 0 16px; }
+.rep-count > .rc-c[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.rep-count input { width: 4.2em; height: 46px; box-sizing: border-box; text-align: center; font: 600 19px var(--ui); border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); -moz-appearance: textfield; }
+.rep-count input::-webkit-inner-spin-button, .rep-count input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.rep-count.inf input { color: var(--muted); }
+.rep-count .rc-u { font-size: 16px; min-width: 2.6em; }
+.rep-count button:focus-visible, .rep-count input:focus-visible, .rep-range select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .rep-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
 .rep-row button { font-family: var(--ui); font-size: 17px; font-weight: 500; min-height: 50px; padding: 12px 22px; border-radius: 999px; cursor: pointer; border: 1px solid var(--line); background: transparent; color: var(--fg); }
 .rep-row button.go { border: 0; background: var(--accent); color: var(--accent-ink); }
@@ -196,23 +216,45 @@ li:has(> .q-add) > .track { flex: 1; min-width: 0; }
   dlg.innerHTML = `<div class="rep-card" role="dialog" aria-modal="true" aria-labelledby="rep-h">
     <h2 id="rep-h">Repeat</h2><p class="rep-what"></p>
     <div class="rep-k">What to repeat</div><div class="rep-opts rep-mode"></div>
-    <div class="rep-k">How many times</div><div class="rep-opts rep-times"></div>
+    <div class="rep-range" hidden><label>From <select class="rep-from"></select></label><label>to <select class="rep-to"></select></label></div>
+    <div class="rep-k">How many times</div><div class="rep-times"></div>
     <div class="rep-row"><button class="go rep-go" type="button">Start</button><button class="rep-stop" type="button">Stop repeating</button><button class="rep-x" type="button">Cancel</button></div>
   </div>`;
-  let dlgEl = null, dlgMode = 'chapter', dlgTimes = 3, dlgSpan = null, dlgSpans = null;
-  const TIMES = [[2, '2 times'], [3, '3 times'], [5, '5 times'], [7, '7 times'], [10, '10 times'], [Infinity, 'Forever']];
+  let dlgEl = null, dlgMode = 'chapter', dlgTimes = 3, dlgSpans = null, dlgFrom = 0, dlgTo = 0;
+  // a number box with - and + and a Continuous switch; value: a whole number of plays, or Infinity
+  function counter(get, set, unit) {
+    const w = document.createElement('div'); w.className = 'rep-count';
+    w.innerHTML = `<button type="button" class="rc-m" aria-label="One fewer">\u2212</button><input type="number" inputmode="numeric" min="1" max="999" step="1" aria-label="Number of times">
+      <button type="button" class="rc-p" aria-label="One more">+</button><span class="rc-u"></span><button type="button" class="rc-c">Continuous</button>`;
+    const inp = w.querySelector('input'), cont = w.querySelector('.rc-c');
+    const draw = () => { const v = get(), inf = v === Infinity; inp.value = inf ? '' : v; inp.placeholder = inf ? '\u221e' : ''; inp.disabled = false;
+      w.querySelector('.rc-u').textContent = unit(inf ? 0 : v); cont.setAttribute('aria-pressed', String(inf)); w.classList.toggle('inf', inf); };
+    const put = v => { set(v); draw(); };
+    w.querySelector('.rc-m').addEventListener('click', () => { const v = get(); put(v === Infinity ? 10 : Math.max(1, v - 1)); });
+    w.querySelector('.rc-p').addEventListener('click', () => { const v = get(); put(v === Infinity ? Infinity : Math.min(999, v + 1)); });
+    inp.addEventListener('input', () => { const n = Math.round(+inp.value); if (n >= 1) { set(Math.min(999, n)); cont.setAttribute('aria-pressed', 'false'); w.classList.remove('inf'); w.querySelector('.rc-u').textContent = unit(n); } });
+    inp.addEventListener('change', draw);
+    cont.addEventListener('click', () => { const v = get(); put(v === Infinity ? (w.__last || 3) : (w.__last = v, Infinity)); });
+    draw(); w.redraw = draw; return w;
+  }
+  const timesWord = n => n === 0 ? '' : n === 1 ? 'time' : 'times';
   function drawDlg() {
     const m = dlg.querySelector('.rep-mode'); m.innerHTML = '';
-    const opt = (box, on, html, f, dis) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = html; b.setAttribute('aria-pressed', String(on)); b.disabled = !!dis; b.addEventListener('click', f); box.appendChild(b); };
+    const opt = (box, on, html, f) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = html; b.setAttribute('aria-pressed', String(on)); b.addEventListener('click', f); box.appendChild(b); };
     opt(m, dlgMode === 'chapter', 'The whole reading', () => { dlgMode = 'chapter'; drawDlg(); });
-    if (dlgSpans) {
-      const i = dlgSpans.indexOf(dlgSpan);
-      opt(m, dlgMode === 'verse', esc2(spanName(dlgSpan)) + '<small>' + esc2(dlgSpan.text) + '</small>', () => { dlgMode = 'verse'; drawDlg(); });
-      opt(m, false, '← Earlier', () => { dlgSpan = dlgSpans[Math.max(0, i - 1)]; dlgMode = 'verse'; drawDlg(); }, i <= 0);
-      opt(m, false, 'Later →', () => { dlgSpan = dlgSpans[Math.min(dlgSpans.length - 1, i + 1)]; dlgMode = 'verse'; drawDlg(); }, i >= dlgSpans.length - 1);
+    if (dlgSpans) opt(m, dlgMode === 'verse', dlgSpans[0].unit === 'verse' ? 'Chosen verses' : 'Chosen lines', () => { dlgMode = 'verse'; drawDlg(); });
+    const rg = dlg.querySelector('.rep-range'); rg.hidden = dlgMode !== 'verse' || !dlgSpans;
+    if (!rg.hidden) {
+      const fill = (sel, val, lo) => { sel.innerHTML = '';
+        dlgSpans.forEach((sp, k) => { if (k < lo) return; const o = document.createElement('option'); o.value = k;
+          const w = sp.text.split(' ').slice(0, 6).join(' ');
+          o.textContent = (sp.unit === 'verse' ? (sp.lab === 'title' ? 'Heading' : sp.lab) : (k + 1)) + ' \u00b7 ' + w + (sp.text.split(' ').length > 6 ? '\u2026' : ''); sel.appendChild(o); });
+        sel.value = val; };
+      fill(dlg.querySelector('.rep-from'), dlgFrom, 0); fill(dlg.querySelector('.rep-to'), dlgTo, dlgFrom);
     }
     const t = dlg.querySelector('.rep-times'); t.innerHTML = '';
-    for (const [n, lab] of TIMES) opt(t, dlgTimes === n, lab, () => { dlgTimes = n; drawDlg(); });
+    const lab = document.createElement('span'); lab.className = 'rc-lead'; lab.textContent = 'Play it'; t.appendChild(lab);
+    t.appendChild(counter(() => dlgTimes, v => { dlgTimes = v; }, timesWord));
     dlg.querySelector('.rep-stop').hidden = !R.get(dlgEl);
   }
   const esc2 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -225,9 +267,9 @@ li:has(> .q-add) > .track { flex: 1; min-width: 0; }
     dlgEl = el; await clips();
     dlgSpans = spansOf(el.currentSrc);
     const t = el.currentTime, r = R.get(el);
-    dlgSpan = dlgSpans ? (dlgSpans.filter(s => s.a <= t + 0.2).pop() || dlgSpans[0]) : null;
-    if (r && r.mode === 'verse' && dlgSpans) dlgSpan = dlgSpans.find(s => s.a === r.a) || dlgSpan;
-    dlgMode = r ? r.mode : 'chapter'; dlgTimes = r ? (r.left === Infinity ? Infinity : dlgTimes) : dlgTimes;
+    if (dlgSpans) { const now = Math.max(0, dlgSpans.findLastIndex ? dlgSpans.findLastIndex(s => s.a <= t + 0.2) : dlgSpans.filter(s => s.a <= t + 0.2).length - 1); dlgFrom = dlgTo = now; }
+    if (r && r.mode === 'verse' && dlgSpans) { const i = dlgSpans.findIndex(s => s.a === r.a), j = dlgSpans.findIndex(s => s.b === r.b); if (i >= 0) dlgFrom = i; if (j >= i) dlgTo = j; }
+    dlgMode = r ? r.mode : 'chapter'; dlgTimes = r ? (r.left === Infinity ? Infinity : r.total || dlgTimes) : dlgTimes;
     dlg.querySelector('.rep-what').textContent = title() || '';
     drawDlg(); if (!dlg.parentNode) document.body.appendChild(dlg);
     dlg.classList.add('on'); dlg.querySelector('.rep-go').focus();
@@ -237,9 +279,12 @@ li:has(> .q-add) > .track { flex: 1; min-width: 0; }
   dlg.addEventListener('keydown', e => { if (e.key === 'Escape') closeDlg(); });
   dlg.querySelector('.rep-x').addEventListener('click', closeDlg);
   dlg.querySelector('.rep-stop').addEventListener('click', () => { stopRepeat(dlgEl); closeDlg(); note('Repeat off.'); });
+  dlg.querySelector('.rep-from').addEventListener('change', e => { dlgFrom = +e.target.value; if (dlgTo < dlgFrom) dlgTo = dlgFrom; drawDlg(); });
+  dlg.querySelector('.rep-to').addEventListener('change', e => { dlgTo = Math.max(dlgFrom, +e.target.value); });
   dlg.querySelector('.rep-go').addEventListener('click', () => {
-    if (dlgMode === 'verse' && !dlgSpan) dlgMode = 'chapter';
-    startRepeat(dlgEl, dlgMode, dlgTimes, dlgSpan); closeDlg();
+    if (dlgMode === 'verse' && !dlgSpans) dlgMode = 'chapter';
+    const span = dlgMode === 'verse' ? { a: dlgSpans[dlgFrom].a, b: dlgSpans[dlgTo].b, name: rangeName(dlgSpans, dlgFrom, dlgTo) } : null;
+    startRepeat(dlgEl, dlgMode, dlgTimes, span); const r = R.get(dlgEl); if (r) r.total = dlgTimes; closeDlg();
     if (dlgEl.paused) { const p = dlgEl.play(); if (p && p.catch) p.catch(() => {}); }
   });
   function addRepeatButton(anchor, getEl, title, cls) {
@@ -444,8 +489,8 @@ html.q-on .mini { bottom: calc(var(--qbar-h, 0px) + 8px) !important; }
 .q-item button.qi.qrc.on { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
 .q-lr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .q-lr span { font-family: var(--ui); font-size: 15px; color: var(--muted); margin-right: 4px; }
-.q-lr button { font-family: var(--ui); font-size: 15px; min-height: 40px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; }
-.q-lr button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.q-ed { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 4px 6px 8px 40px; }
+.q-ed[hidden] { display: none; }
 .q-lr button:focus-visible, .q-item button.qi.qrc:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .q-h3 { font-family: var(--display); font-weight: 400; font-size: 24px; margin: 8px 0 0; }
 .q-cols { display: flex; flex-direction: column; gap: 10px; }
@@ -557,8 +602,8 @@ html.q-on .mini { bottom: calc(var(--qbar-h, 0px) + 8px) !important; }
     <p class="cm-lede">Pick what to listen to, from any collection, and it plays straight through, one after another. Handy before a drive.</p>
     <p class="of-sum" id="q-sum"></p>
     <ol class="q-list" id="q-items"></ol>
-    <div class="q-lr" id="q-lr" role="group" aria-label="Times through the whole list"><span>Whole list</span></div>
-    <p class="cm-help">Tap the \u00d71 beside a reading to play it several times in a row, or \u221e for over and over.</p>
+    <div class="q-lr" id="q-lr" role="group" aria-label="Times through the whole list"><span>Play the whole list</span></div>
+    <p class="cm-help">To play one reading several times in a row, tap the \u00d71 beside it.</p>
     <div class="q-actions">
       <button class="cm-btn go" id="q-play" type="button">Play my list</button>
       <button class="cm-btn" id="q-save" type="button" hidden>Save it on this phone</button>
@@ -579,11 +624,9 @@ html.q-on .mini { bottom: calc(var(--qbar-h, 0px) + 8px) !important; }
   $('q-clear').addEventListener('click', () => { if (!S.items.length) return; if (!confirm('Clear your whole list?')) return;
     qa.pause(); qa.removeAttribute('src'); qa.load(); engaged = false; loadedIdx = -1; S = { items: [], i: 0, t: 0, lr: S.lr || 1, ip: 0, pass: 0 }; save(true); changed(); });
   $('q-save').addEventListener('click', saveList);
-  for (const [n, lab] of [[1, 'Once'], [2, '2 times'], [3, '3 times'], [-1, 'Over and over']]) {
-    const b = document.createElement('button'); b.type = 'button'; b.dataset.n = n; b.textContent = lab;
-    b.addEventListener('click', () => { S.lr = n; if (n !== -1 && (S.pass || 0) >= n) S.pass = 0; save(true); paint(); paintSheetState(); });
-    $('q-lr').appendChild(b);
-  }
+  const toInf = n => n === -1 ? Infinity : (n || 1), fromInf = v => v === Infinity ? -1 : v;
+  const lrCounter = counter(() => toInf(S.lr), v => { S.lr = fromInf(v); if (v !== Infinity && (S.pass || 0) >= v) S.pass = 0; save(true); paint(); }, timesWord);
+  $('q-lr').appendChild(lrCounter);
   let lastFocus = null;
   function openSheet() { lastFocus = document.activeElement; sheet.hidden = false; document.documentElement.classList.add('cm-open'); renderSheet(); loadCatalog(); $('q-close').focus(); }
   function closeSheet() { sheet.hidden = true; document.documentElement.classList.remove('cm-open'); try { lastFocus && lastFocus.focus(); } catch (e) {} }
@@ -612,12 +655,18 @@ html.q-on .mini { bottom: calc(var(--qbar-h, 0px) + 8px) !important; }
       li.querySelector('[data-a="up"]').addEventListener('click', () => move(k, -1));
       li.querySelector('[data-a="down"]').addEventListener('click', () => move(k, 1));
       li.querySelector('[data-a="x"]').addEventListener('click', () => removeAt(k));
-      const rc = li.querySelector('[data-a="rep"]'), CYC = [1, 2, 3, 5, 10, -1];
+      const rc = li.querySelector('[data-a="rep"]');
       const drawRc = () => { const r = plays(it); rc.textContent = r === -1 ? '\u221e' : '\u00d7' + r; rc.classList.toggle('on', r !== 1);
-        rc.setAttribute('aria-label', (r === -1 ? 'Plays over and over' : r === 1 ? 'Plays once' : 'Plays ' + r + ' times in a row') + '. Tap to change'); };
+        rc.setAttribute('aria-label', (r === -1 ? 'Plays continuously' : r === 1 ? 'Plays once' : 'Plays ' + r + ' times in a row') + '. Tap to change'); };
       drawRc();
-      rc.addEventListener('click', () => { it.r = CYC[(CYC.indexOf(plays(it)) + 1) % CYC.length]; if (it.r === 1) delete it.r; if (k === S.i) S.ip = Math.min(S.ip || 0, 0); save(true); drawRc(); paint(); });
       ol.appendChild(li);
+      const ed = document.createElement('li'); ed.className = 'q-ed'; ed.hidden = true;
+      const lead = document.createElement('span'); lead.className = 'rc-lead'; lead.textContent = 'Play it';
+      ed.append(lead, counter(() => toInf(plays(it)), v => { const n = fromInf(v); if (n === 1) delete it.r; else it.r = n; if (k === S.i && n !== -1 && (S.ip || 0) >= n) S.ip = 0; save(true); drawRc(); paint(); },
+        n => n === 0 ? 'in a row' : (n === 1 ? 'time' : 'times in a row')));
+      ol.appendChild(ed);
+      rc.setAttribute('aria-expanded', 'false');
+      rc.addEventListener('click', () => { ed.hidden = !ed.hidden; rc.setAttribute('aria-expanded', String(!ed.hidden)); if (!ed.hidden) ed.querySelector('input').focus(); });
     });
     paintSheetState();
     readSaved().then(paintSheetState);
@@ -634,7 +683,7 @@ html.q-on .mini { bottom: calc(var(--qbar-h, 0px) + 8px) !important; }
       m.appendChild(document.createTextNode((NAMES[it.k] || '') + ' · ' + fmt(it.d) + (saved.has(it.u) ? ' · saved on phone' : '')));
       li.classList.toggle('cur', here);
     });
-    $('q-lr').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.n === (S.lr || 1))));
+    if (document.activeElement !== lrCounter.querySelector('input')) lrCounter.redraw();
     $('q-lr').hidden = !n;
     $('q-play').disabled = !n;
     $('q-play').textContent = engaged && !qa.paused ? 'Pause' : (S.t > 0 || S.i > 0 ? 'Carry on with my list' : 'Play my list');
