@@ -483,6 +483,10 @@ const TRACKS = [
   { n: "1", he: "ch. 1", title: "How Long, O LORD?", line: "How long, O LORD, must I call for help", mood: "Habakkuk 1:1–17 · violence and strife, the Chaldeans, the dragnet", file: "audio/habakkuk-1.mp3", voice: "Habakkuk", group: "Habakkuk", gsub: "Habakkuk and the LORD", dur: 207 },
   { n: "2", he: "ch. 2", title: "The Watchtower", line: "The righteous will live by faith", mood: "Habakkuk 2:1–20 · the vision on tablets, the five woes, let all the earth be silent", file: "audio/habakkuk-2.mp3", voice: "the LORD", group: "Habakkuk", gsub: "Habakkuk and the LORD", dur: 263 },
   { n: "3", he: "ch. 3", title: "Habakkuk’s Prayer", line: "Though the fig tree does not bud", mood: "Habakkuk 3:1–19 · God comes from Teman, sun and moon stand still, yet I will exult", file: "audio/habakkuk-3.mp3", voice: "Habakkuk", group: "Habakkuk", gsub: "Habakkuk and the LORD", dur: 232 },
+  { n: "1", he: "ch. 1", title: "The Flight and the Storm", line: "Get up! Go to the great city of Nineveh", mood: "Jonah 1:1–17 · the flight to Tarshish, the great storm, the lots, the great fish", file: "audio/jonah-1.mp3", voice: "the sailors", group: "Jonah", gsub: "a full-cast drama: Jonah, the sailors, the king and the LORD", dur: 242 },
+  { n: "2", he: "ch. 2", title: "From Inside the Fish", line: "Salvation is from the LORD!", mood: "Jonah 2:1–10 · Jonah's prayer from the belly of the fish", file: "audio/jonah-2.mp3", voice: "Jonah", group: "Jonah", gsub: "a full-cast drama: Jonah, the sailors, the king and the LORD", dur: 119 },
+  { n: "3", he: "ch. 3", title: "Nineveh Repents", line: "Forty more days and Nineveh will be overturned!", mood: "Jonah 3:1–10 · the second call, the great city, sackcloth and ashes, God relents", file: "audio/jonah-3.mp3", voice: "the king", group: "Jonah", gsub: "a full-cast drama: Jonah, the sailors, the king and the LORD", dur: 143 },
+  { n: "4", he: "ch. 4", title: "The Vine and the Worm", line: "Should I not care about the great city of Nineveh?", mood: "Jonah 4:1–11 · Jonah's anger, the vine, the worm, the east wind, the LORD's compassion", file: "audio/jonah-4.mp3", voice: "the LORD", group: "Jonah", gsub: "a full-cast drama: Jonah, the sailors, the king and the LORD", dur: 155 },
 ];
 
 /* Playback: each psalm is fetched (allowed for files published with the page) and played through the
@@ -835,7 +839,7 @@ paint();
         if (ci > 0 && !c.vs.length) return;
         const a = c.vs[0], b = c.vs[c.vs.length - 1];
         let pg = { head: ci === 0, sup: ci === 0 ? sup.map(x => x.text).join(" ") : "", pic: c.img,
-                   cap: a && !lines ? (DIR ? `${BOOKNAME} ` + (/:/.test(a.label) ? "" : `${t.n}:`) : `${t.title}:`) + `${a.label}${b && b.label !== a.label ? "–" + b.label.replace(/^\d+:/, "") : ""}` : "", verses: [], line: ok ? "" : t.line };
+                   cap: a && !lines ? (DIR ? `${t.group || BOOKNAME} ` + (/:/.test(a.label) ? "" : `${t.n}:`) : `${t.title}:`) + `${a.label}${b && b.label !== a.label ? "–" + b.label.replace(/^\d+:/, "") : ""}` : "", verses: [], line: ok ? "" : t.line };
         const render = () => { measure.innerHTML = pageHTML(t, pg, pages.length); };
         const flush = () => { pages.push(pg); pg = { head: false, pic: null, verses: [] }; };
         for (const piece of c.vs) {
