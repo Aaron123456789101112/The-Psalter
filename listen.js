@@ -509,7 +509,9 @@ li:has(> .q-add) > .track { flex: 1; min-width: 0; }
     if (S.i + 1 < S.items.length) { qplay(S.i + 1, 0); return; }
     S.pass = (S.pass || 0) + 1;
     if (S.lr === -1 || S.pass < (S.lr || 1)) { qplay(0, 0); return; }
-    S.pass = 0; S.i = 0; S.t = 0; loadedIdx = -1; qa.pause(); save(true); paint(); status('Finished the list.');
+    // the whole list has played: clear it, so the next list starts fresh
+    qa.pause(); qa.removeAttribute('src'); try { qa.load(); } catch (e) {} loadedIdx = -1; engaged = false;
+    S = { items: [], i: 0, t: 0, lr: S.lr || 1, ip: 0, pass: 0 }; save(true); changed(); toast('Finished your list.');
   }
   qa.addEventListener('ended', itemDone);
   const atEnd = () => { const it = S.items[S.i]; if (engaged && it && it.vb && loadedIdx === S.i && !qa.paused && !qa.seeking && qa.currentTime >= it.vb - 0.1) itemDone(); };

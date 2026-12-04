@@ -313,4 +313,4 @@ html.fs-child .cframe { top: 0 !important; height: 100dvh !important; }`;
 })();
 
 /* listen.js: keeps a recording going through interruptions and lost signal, and adds My list (see that file). */
-(() => { const s = document.createElement('script'); s.src = new URL('listen.js?v=20261128f', document.currentScript ? document.currentScript.src : location.href).href;   /* bump on every change to listen.js, so phones never keep an old copy */ document.head.appendChild(s); })();
+(() => { const s = document.createElement('script'); s.src = new URL('listen.js?v=20261204a', document.currentScript ? document.currentScript.src : location.href).href;   /* bump on every change to listen.js, so phones never keep an old copy */ document.head.appendChild(s); })();
